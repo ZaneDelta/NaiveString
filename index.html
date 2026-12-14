@@ -295,24 +295,19 @@
             </div>
           </div>
 
-          <!-- Number of Titles N -->
+          <!-- Number of Titles N (Fixed to full dataset) -->
           <div class="md:col-span-6">
             <div class="mb-1.5 flex items-center justify-between">
               <label for="inputSearchN" class="text-sm font-medium text-slate-700">Jumlah Judul Berita (<span class="font-mono">N</span> baris)</label>
-              <span class="text-xs text-slate-400">Maks. 91.017 judul</span>
+              <span class="text-xs font-medium text-emerald-600">Tetap (seluruh dataset)</span>
             </div>
             <div class="flex items-center gap-2.5">
-              <input id="inputSearchN" type="number" min="1" max="91017" step="1" value="10000" placeholder="Jumlah judul berita..." class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none" />
+              <input id="inputSearchN" type="text" value="91.017" readonly disabled class="w-full cursor-not-allowed rounded-lg border border-slate-200 bg-slate-100 px-3 py-2 font-mono text-sm font-semibold text-slate-600 focus:outline-none" />
               <span class="shrink-0 text-xs font-medium text-slate-500">judul</span>
             </div>
-            <div class="mt-2.5 flex flex-wrap gap-1.5">
-              <button type="button" data-search-n="1000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">1.000</button>
-              <button type="button" data-search-n="5000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">5.000</button>
-              <button type="button" data-search-n="10000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">10.000</button>
-              <button type="button" data-search-n="20000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">20.000</button>
-              <button type="button" data-search-n="50000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">50.000</button>
-              <button type="button" data-search-n="91017" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">Semua (91.017)</button>
-            </div>
+            <p class="mt-2.5 text-xs text-slate-500">
+              Seluruh <span class="font-mono font-semibold text-slate-700">91.017</span> judul berita pada <code class="rounded bg-slate-100 px-1 py-0.5 text-[11px] text-slate-700">indonesian-news-title.csv</code> dipindai penuh di setiap pencarian.
+            </p>
           </div>
         </div>
 
@@ -1420,21 +1415,6 @@ END FUNCTION</code></pre>
 
     const MAX_CSV_TITLES = 91017;
 
-    function clampSearchNInput(notify = false) {
-      const raw = searchEl.inputN.value;
-      if (raw === '') return null;
-      const parsed = parseInt(raw, 10);
-      if (Number.isNaN(parsed)) return null;
-      if (parsed > MAX_CSV_TITLES) {
-        searchEl.inputN.value = String(MAX_CSV_TITLES);
-        if (notify) {
-          showToast(`Jumlah judul berita maksimal ${MAX_CSV_TITLES.toLocaleString('id-ID')} baris.`);
-        }
-        return MAX_CSV_TITLES;
-      }
-      return parsed;
-    }
-
     async function runRealCsvSearch(showNotice = true) {
       if (realSearchState.isLoading) return;
       const keyword = searchEl.inputKeyword.value.trim();
@@ -1442,16 +1422,7 @@ END FUNCTION</code></pre>
         showToast('Masukkan kata kunci pencarian terlebih dahulu.');
         return;
       }
-      let nTitles = parseInt(searchEl.inputN.value, 10);
-      if (Number.isNaN(nTitles) || nTitles < 1) {
-        showToast('Masukkan jumlah judul berita minimal 1.');
-        return;
-      }
-      if (nTitles > MAX_CSV_TITLES) {
-        nTitles = MAX_CSV_TITLES;
-        searchEl.inputN.value = String(MAX_CSV_TITLES);
-        showToast(`Jumlah judul berita dibatasi maksimal ${MAX_CSV_TITLES.toLocaleString('id-ID')} baris.`);
-      }
+      const nTitles = MAX_CSV_TITLES;
 
       setRealSearchLoading(true);
       try {
@@ -1512,11 +1483,6 @@ END FUNCTION</code></pre>
     searchEl.inputKeyword.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') runRealCsvSearch(true);
     });
-    searchEl.inputN.addEventListener('input', () => clampSearchNInput(true));
-    searchEl.inputN.addEventListener('change', () => clampSearchNInput(false));
-    searchEl.inputN.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') runRealCsvSearch(true);
-    });
     searchEl.btnReset.addEventListener('click', () => {
       if (realSearchState.isLoading) return;
       realSearchState.latest = null;
@@ -1530,12 +1496,6 @@ END FUNCTION</code></pre>
     document.querySelectorAll('.keyword-preset-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         searchEl.inputKeyword.value = btn.getAttribute('data-keyword');
-      });
-    });
-
-    document.querySelectorAll('.search-n-preset-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        searchEl.inputN.value = btn.getAttribute('data-search-n');
       });
     });
 
