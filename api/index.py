@@ -116,6 +116,7 @@ def serve_index():
 
 
 @app.route("/api/health", methods=["GET"])
+@app.route("/health", methods=["GET"])
 def api_health():
     return jsonify(
         {
@@ -128,6 +129,7 @@ def api_health():
 
 
 @app.route("/api/run-single", methods=["POST"])
+@app.route("/run-single", methods=["POST"])
 def api_run_single():
     payload = request.get_json(silent=True) or {}
     mode = payload.get("mode", "fixed300")
@@ -148,6 +150,7 @@ def api_run_single():
 
 
 @app.route("/api/run-batch", methods=["POST"])
+@app.route("/run-batch", methods=["POST"])
 def api_run_batch():
     payload = request.get_json(silent=True) or {}
     mode = payload.get("mode", "fixed300")
