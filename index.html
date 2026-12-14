@@ -1418,6 +1418,23 @@ END FUNCTION</code></pre>
       });
     }
 
+    const MAX_CSV_TITLES = 91017;
+
+    function clampSearchNInput(notify = false) {
+      const raw = searchEl.inputN.value;
+      if (raw === '') return null;
+      const parsed = parseInt(raw, 10);
+      if (Number.isNaN(parsed)) return null;
+      if (parsed > MAX_CSV_TITLES) {
+        searchEl.inputN.value = String(MAX_CSV_TITLES);
+        if (notify) {
+          showToast(`Jumlah judul berita maksimal ${MAX_CSV_TITLES.toLocaleString('id-ID')} baris.`);
+        }
+        return MAX_CSV_TITLES;
+      }
+      return parsed;
+    }
+
     async function runRealCsvSearch(showNotice = true) {
       if (realSearchState.isLoading) return;
       const keyword = searchEl.inputKeyword.value.trim();
@@ -1425,10 +1442,15 @@ END FUNCTION</code></pre>
         showToast('Masukkan kata kunci pencarian terlebih dahulu.');
         return;
       }
-      const nTitles = parseInt(searchEl.inputN.value, 10);
+      let nTitles = parseInt(searchEl.inputN.value, 10);
       if (Number.isNaN(nTitles) || nTitles < 1) {
         showToast('Masukkan jumlah judul berita minimal 1.');
         return;
+      }
+      if (nTitles > MAX_CSV_TITLES) {
+        nTitles = MAX_CSV_TITLES;
+        searchEl.inputN.value = String(MAX_CSV_TITLES);
+        showToast(`Jumlah judul berita dibatasi maksimal ${MAX_CSV_TITLES.toLocaleString('id-ID')} baris.`);
       }
 
       setRealSearchLoading(true);
@@ -1490,6 +1512,8 @@ END FUNCTION</code></pre>
     searchEl.inputKeyword.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') runRealCsvSearch(true);
     });
+    searchEl.inputN.addEventListener('input', () => clampSearchNInput(true));
+    searchEl.inputN.addEventListener('change', () => clampSearchNInput(false));
     searchEl.inputN.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') runRealCsvSearch(true);
     });
