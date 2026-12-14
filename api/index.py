@@ -1,6 +1,7 @@
 """Entry point Flask untuk API perbandingan Naive String Matching (Vercel Serverless)."""
 from __future__ import annotations
 
+from collections import Counter
 import math
 import os
 import sys
@@ -36,10 +37,14 @@ app = Flask(__name__)
 DATASET_PATH = os.path.join(ROOT_DIR, "data", "indonesian-news-title.csv")
 DATASET_TITLES_RAW: List[str] = []
 DATASET_TITLES: List[str] = []
+DATASET_TITLE_LENGTHS: List[int] = []
+DATASET_LENGTH_HIST: Dict[int, int] = {}
 DATASET_CORPUS: str = ""
 
 if os.path.exists(DATASET_PATH):
     DATASET_TITLES_RAW, DATASET_TITLES = load_titles_with_raw(DATASET_PATH)
+    DATASET_TITLE_LENGTHS = [len(t) for t in DATASET_TITLES]
+    DATASET_LENGTH_HIST = dict(Counter(DATASET_TITLE_LENGTHS))
     DATASET_CORPUS = " ".join(DATASET_TITLES)
 
 VALID_MODES = {"fixed300", "realtime"}
@@ -75,13 +80,15 @@ def build_batch_sizes(max_n: int, step_mode: str) -> List[int]:
 
 
 def evaluate_point(mode: str, case_id: str, n: int, m: int = 10) -> Dict[str, Any]:
-    """Evaluasi 1 titik panjang teks N dengan panjang pattern m untuk iteratif & rekursif."""
+    """Evaluasi 1 titik jumlah judul berita N dengan panjang pattern m untuk iteratif & rekursif."""
     iter_res = evaluate_iterative(
         case_id=case_id,
         n=n,
         mode=mode,
         pattern_length=m,
         dataset_corpus=DATASET_CORPUS,
+        title_lengths=DATASET_TITLE_LENGTHS,
+        length_hist=DATASET_LENGTH_HIST,
     )
     rec_res = evaluate_recursive(
         case_id=case_id,
@@ -89,6 +96,8 @@ def evaluate_point(mode: str, case_id: str, n: int, m: int = 10) -> Dict[str, An
         mode=mode,
         pattern_length=m,
         dataset_corpus=DATASET_CORPUS,
+        title_lengths=DATASET_TITLE_LENGTHS,
+        length_hist=DATASET_LENGTH_HIST,
     )
 
     total_n = iter_res["n"]

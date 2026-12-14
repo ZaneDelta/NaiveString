@@ -33,7 +33,7 @@
           Perbandingan Running Time: Iteratif vs Rekursif
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Membandingkan <em>running time</em> algoritma <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">NaiveSearchIterative</code> &amp; <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">NaiveSearchRecursive</code> (<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">MatchAt</code>) pada teks sepanjang <span class="font-mono">N</span> karakter.
+          Membandingkan <em>running time</em> algoritma <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">NaiveSearchIterative</code> &amp; <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">NaiveSearchRecursive</code> (<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">MatchAt</code>) pada <span class="font-mono">N</span> judul berita (<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">indonesian-news-title.csv</code>).
         </p>
       </div>
       <div class="flex shrink-0 items-center gap-2">
@@ -111,14 +111,14 @@
             </button>
           </div>
           <p id="caseHint" class="mt-2.5 text-xs text-slate-500">
-            Worst Case: Setiap posisi i = 0..(n - m) gagal di karakter terakhir pattern (mis. teks "aaa...a", pattern "aaa...b").
+            Worst Case: Pada setiap judul berita, semua posisi i = 0..(L - m) gagal di karakter terakhir pattern (mis. teks "aaa...a", pattern "aaa...b").
           </p>
         </div>
 
-        <!-- Free Text Length N -->
+        <!-- Free Title Count N -->
         <div class="md:col-span-4">
           <div class="mb-1.5 flex items-center justify-between">
-            <label for="inputN" class="text-sm font-medium text-slate-700">Panjang Teks (<span class="font-mono">N</span>)</label>
+            <label for="inputN" class="text-sm font-medium text-slate-700">Judul Berita (<span class="font-mono">N</span>)</label>
             <span class="text-xs text-slate-400">Bebas pilih angka</span>
           </div>
           <div class="flex items-center gap-2">
@@ -219,7 +219,7 @@
             <h2 class="text-base font-semibold text-slate-900">Grafik Perbandingan Running Time</h2>
             <span id="chartCompBadge" class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">300 Juta Ops/Detik (Konstan)</span>
           </div>
-          <p class="mt-0.5 text-xs text-slate-500">Sumbu X menunjukkan panjang teks (<span class="font-mono">N</span> karakter), sumbu Y menunjukkan total waktu eksekusi (ms).</p>
+          <p class="mt-0.5 text-xs text-slate-500">Sumbu X menunjukkan jumlah judul berita (<span class="font-mono">N</span> judul), sumbu Y menunjukkan total waktu eksekusi (ms).</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
           <div class="inline-flex rounded-lg bg-slate-100 p-1">
@@ -261,7 +261,7 @@
         <table class="w-full border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="py-2.5 pr-3">Panjang Teks (N)</th>
+              <th class="py-2.5 pr-3">Judul Berita (N)</th>
               <th class="py-2.5 px-3">Skenario Kasus</th>
               <th class="py-2.5 px-3 text-right text-indigo-600">Iteratif (ms)</th>
               <th class="py-2.5 px-3 text-right text-rose-600">Rekursif (ms)</th>
@@ -590,17 +590,17 @@ END FUNCTION</code></pre>
       best: {
         id: 'best',
         label: 'Best Case',
-        hint: 'Best Case: Pattern langsung cocok di indeks awal i = 0 dengan C_best(n) = m = 10 perbandingan karakter (Ω(m)).'
+        hint: 'Best Case: Pada setiap judul berita, pattern langsung cocok di indeks awal i = 0 setelah m = 10 perbandingan karakter (Ω(N · m)).'
       },
       average: {
         id: 'average',
         label: 'Average Case',
-        hint: 'Average Case: Pattern ditemukan di pertengahan teks (indeks (n - m)/2) dengan C_avg(n) ≈ ((n - m + 1)·m + m) / 2.'
+        hint: 'Average Case: Pada setiap judul berita sepanjang L, pattern ditemukan di pertengahan judul (indeks (L - m)/2) dengan C_avg ≈ N · ((L - m + 1)·m + m) / 2.'
       },
       worst: {
         id: 'worst',
         label: 'Worst Case',
-        hint: 'Worst Case: Setiap posisi i = 0..(n - m) gagal di karakter terakhir pattern (mis. teks "aaa...a", pattern "aaa...b"), C_worst(n) = (n - m + 1)·m.'
+        hint: 'Worst Case: Pada setiap judul berita sepanjang L, semua posisi i = 0..(L - m) gagal di karakter terakhir pattern, C_worst = Σ(L - m + 1)·m.'
       }
     };
 
@@ -877,7 +877,7 @@ END FUNCTION</code></pre>
     function updateCaseUi() {
       const m = state.patternLength;
       if (state.caseId === 'best') {
-        el.caseHint.textContent = `Best Case: Pattern langsung cocok di indeks awal i = 0 dengan C_best(n) = m = ${m} perbandingan karakter (Ω(m)).`;
+        el.caseHint.textContent = `Best Case: Pada setiap judul berita, pattern langsung cocok di indeks awal i = 0 setelah m = ${m} perbandingan karakter (Ω(N · m)).`;
       } else {
         el.caseHint.textContent = CASES[state.caseId].hint;
       }
@@ -903,7 +903,7 @@ END FUNCTION</code></pre>
 
       const { iterMs, recMs } = times;
       el.kpiIterTime.textContent = formatMs(iterMs);
-      el.kpiIterMeta.textContent = `C(n) = ${record.iterOps.toLocaleString('id-ID')} op dasar · ${record.iterCalls.toLocaleString('id-ID')} call (${record.alignmentsChecked.toLocaleString('id-ID')} posisi i)`;
+      el.kpiIterMeta.textContent = `C(n) = ${record.iterOps.toLocaleString('id-ID')} op dasar · ${record.iterCalls.toLocaleString('id-ID')} judul (${record.alignmentsChecked.toLocaleString('id-ID')} posisi i)`;
 
       el.kpiRecTime.textContent = formatMs(recMs);
       el.kpiRecMeta.textContent = `C(n) = ${record.recOps.toLocaleString('id-ID')} op dasar · ${record.recCalls.toLocaleString('id-ID')} call rekursif`;
@@ -993,7 +993,7 @@ END FUNCTION</code></pre>
               callbacks: {
                 title: function (items) {
                   if (!items.length) return '';
-                  return `N = ${items[0].label} karakter`;
+                  return `N = ${items[0].label} judul berita`;
                 },
                 label: function (ctx) {
                   return `${ctx.dataset.label}: ${formatMs(ctx.raw)}`;
@@ -1010,7 +1010,7 @@ END FUNCTION</code></pre>
               },
               title: {
                 display: true,
-                text: 'Panjang Teks (N karakter)',
+                text: 'Jumlah Judul Berita (N judul)',
                 font: { family: 'Inter', size: 12, weight: '600' },
                 color: '#475569'
               }
@@ -1243,7 +1243,7 @@ END FUNCTION</code></pre>
       const parsedN = parseInt(el.inputN.value, 10);
       const parsedM = parseInt(el.inputM.value, 10);
       if (Number.isNaN(parsedN) || parsedN < 1) {
-        showToast('Masukkan panjang teks N minimal 1.');
+        showToast('Masukkan jumlah judul berita N minimal 1.');
         return;
       }
       if (Number.isNaN(parsedM) || parsedM < 1) {
@@ -1258,7 +1258,7 @@ END FUNCTION</code></pre>
       const parsedN = parseInt(el.inputN.value, 10);
       const parsedM = parseInt(el.inputM.value, 10);
       if (Number.isNaN(parsedN) || parsedN < 1) {
-        showToast('Masukkan panjang teks N minimal 1.');
+        showToast('Masukkan jumlah judul berita N minimal 1.');
         return;
       }
       if (Number.isNaN(parsedM) || parsedM < 1) {
@@ -1305,9 +1305,9 @@ END FUNCTION</code></pre>
       if (!el.chartScaleNote) return;
       const m = state.patternLength;
       if (state.stepMode === 'linear') {
-        el.chartScaleNote.innerHTML = `Untuk panjang pattern tetap <span class="font-mono font-semibold text-slate-800">m = ${m}</span>, kompleksitas kedua algoritma adalah linier <span class="font-mono font-semibold text-slate-800">Θ(n)</span> (kecuali Best Case <span class="font-mono font-semibold text-slate-800">Ω(m)</span>), sehingga kurva membentuk garis lurus pada <strong>Interval Linier</strong>.`;
+        el.chartScaleNote.innerHTML = `Untuk panjang pattern tetap <span class="font-mono font-semibold text-slate-800">m = ${m}</span> dan panjang rata-rata judul dataset (~60 karakter), kompleksitas terhadap jumlah judul <span class="font-mono font-semibold text-slate-800">N</span> adalah linier <span class="font-mono font-semibold text-slate-800">Θ(N)</span>, sehingga kurva membentuk garis lurus pada <strong>Interval Linier</strong>.`;
       } else {
-        el.chartScaleNote.innerHTML = `Catatan: Untuk panjang pattern tetap <span class="font-mono font-semibold text-slate-800">m = ${m}</span>, kompleksitas asli kedua algoritma adalah linier <span class="font-mono font-semibold text-slate-800">Θ(n)</span> (secara umum <span class="font-mono font-semibold text-slate-800">O(n · m)</span>). Kurva tampak melengkung ke atas pada <strong>Interval Eksponen</strong> karena nilai <span class="font-mono">N</span> membesar 2× lipat per langkah.`;
+        el.chartScaleNote.innerHTML = `Catatan: Untuk panjang pattern tetap <span class="font-mono font-semibold text-slate-800">m = ${m}</span> pada <span class="font-mono font-semibold text-slate-800">N</span> judul berita (rata-rata ~60 karakter/judul), kompleksitas asli kedua algoritma adalah linier <span class="font-mono font-semibold text-slate-800">Θ(N)</span>. Kurva tampak melengkung ke atas pada <strong>Interval Eksponen</strong> karena nilai <span class="font-mono">N</span> membesar 2× lipat per langkah.`;
       }
     }
 
