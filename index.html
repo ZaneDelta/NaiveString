@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Perbandingan Running Time: Iteratif vs Rekursif (Naive String Matching)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    code, pre {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen">
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl bg-slate-900 px-4 py-3 text-sm text-white shadow-lg"></div>
+
+  <div class="mx-auto max-w-5xl px-4 py-7 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <header class="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div class="mb-2 inline-flex items-center gap-2 rounded-full bg-indigo-50 px-3 py-1 text-xs font-medium text-indigo-700">
+          <i data-lucide="cpu" class="h-3.5 w-3.5"></i>
+          <span>Naive String Matching · Pencocokan Substring per Karakter</span>
+        </div>
+        <h1 class="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+          Perbandingan Running Time: Iteratif vs Rekursif
+        </h1>
+        <p class="mt-1 text-sm text-slate-500">
+          Membandingkan <em>running time</em> algoritma <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">NaiveSearchIterative</code> &amp; <code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">NaiveSearchRecursive</code> (<code class="rounded bg-slate-100 px-1.5 py-0.5 text-xs text-slate-700">MatchAt</code>) pada teks sepanjang <span class="font-mono">N</span> karakter.
+        </p>
+      </div>
+      <div class="flex shrink-0 items-center gap-2">
+        <button id="btnShowCode" type="button" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 shadow-sm transition hover:bg-slate-50">
+          <i data-lucide="code-2" class="h-4 w-4 text-slate-500"></i>
+          <span>Pseudocode &amp; Analisis</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Computer Speed Selector -->
+    <section class="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+      <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Pilih Mode Kecepatan Komputer</h2>
+          <p id="computerSpecInfo" class="mt-0.5 text-xs text-slate-500">
+            300 juta operasi/detik (konstan) · 3,33 ns/operasi dasar · 8,33 ns/pemanggilan fungsi
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-2 sm:w-auto">
+          <button id="btnCompFast" type="button" class="flex items-center gap-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 px-3.5 py-2.5 text-left transition">
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white">
+              <i data-lucide="cpu" class="h-4 w-4"></i>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-indigo-950">300 Juta Ops/Detik</div>
+              <div class="text-[11px] font-medium text-indigo-700">Konstan (300 MOPS)</div>
+            </div>
+          </button>
+
+          <button id="btnCompSlow" type="button" class="flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left transition hover:bg-slate-50">
+            <div class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-600">
+              <i data-lucide="activity" class="h-4 w-4"></i>
+            </div>
+            <div>
+              <div class="text-xs font-bold text-slate-800">Realtime (Sendiri)</div>
+              <div class="text-[11px] font-medium text-slate-500">Server Python (Vercel)</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Case & Input N Control Panel -->
+    <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="grid grid-cols-1 gap-5 md:grid-cols-12">
+        <!-- Case Scenario Selector -->
+        <div class="md:col-span-6">
+          <div class="mb-1.5 flex items-center justify-between">
+            <label class="text-sm font-medium text-slate-700">Skenario Kasus</label>
+            <span class="text-xs text-slate-400">Panjang pattern m = 10 karakter</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-case="best" class="case-btn rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+              Best Case
+            </button>
+            <button type="button" data-case="average" class="case-btn rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+              Average Case
+            </button>
+            <button type="button" data-case="worst" class="case-btn rounded-xl border-2 border-indigo-600 bg-indigo-50 px-3 py-2.5 text-center text-xs font-bold text-indigo-700 transition">
+              Worst Case
+            </button>
+          </div>
+          <p id="caseHint" class="mt-2.5 text-xs text-slate-500">
+            Worst Case: Setiap posisi i = 0..(n - m) gagal di karakter terakhir pattern (mis. teks "aaa...a", pattern "aaa...b").
+          </p>
+        </div>
+
+        <!-- Free Text Length N -->
+        <div class="md:col-span-6">
+          <div class="mb-1.5 flex items-center justify-between">
+            <label for="inputN" class="text-sm font-medium text-slate-700">Panjang Teks (<span class="font-mono">N</span> karakter)</label>
+            <span class="text-xs text-slate-400">Bebas pilih angka berapa saja</span>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <input id="inputN" type="number" min="10" step="1" value="50000" placeholder="Masukkan panjang teks N..." class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none" />
+            <span class="shrink-0 text-xs font-medium text-slate-500">karakter</span>
+          </div>
+          <div class="mt-2.5 flex flex-wrap gap-1.5">
+            <button type="button" data-preset="1000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">1.000</button>
+            <button type="button" data-preset="5000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">5.000</button>
+            <button type="button" data-preset="10000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">10.000</button>
+            <button type="button" data-preset="50000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">50.000</button>
+            <button type="button" data-preset="100000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">100.000</button>
+            <button type="button" data-preset="500000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">500.000</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="mt-5 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4">
+        <button id="btnRunSingle" type="button" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
+          <i data-lucide="play" class="h-4 w-4"></i>
+          <span>Jalankan &amp; Bandingkan</span>
+        </button>
+        <button id="btnAddPoint" type="button" class="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60">
+          <i data-lucide="plus" class="h-4 w-4"></i>
+          <span>Tambah 1 Titik</span>
+        </button>
+        <div id="loadingIndicator" class="hidden inline-flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700" role="status" aria-live="polite">
+          <svg class="h-3.5 w-3.5 animate-spin text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+          </svg>
+          <span id="loadingText">Menghitung di server Python...</span>
+        </div>
+        <button id="btnReset" type="button" class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60">
+          <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+          <span>Reset</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Latest Result Summary Cards -->
+    <section class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <!-- Iterative Card -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wide text-indigo-600">Iteratif</span>
+          <span class="h-2.5 w-2.5 rounded-full bg-indigo-600"></span>
+        </div>
+        <div id="kpiIterTime" class="mt-2 font-mono text-2xl font-bold text-slate-900">-</div>
+        <div id="kpiIterMeta" class="mt-1 text-xs text-slate-500">Operasi dasar &amp; pemanggilan fungsi</div>
+      </div>
+
+      <!-- Recursive Card -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wide text-rose-600">Rekursif</span>
+          <span class="h-2.5 w-2.5 rounded-full bg-rose-600"></span>
+        </div>
+        <div id="kpiRecTime" class="mt-2 font-mono text-2xl font-bold text-slate-900">-</div>
+        <div id="kpiRecMeta" class="mt-1 text-xs text-slate-500">Operasi dasar &amp; pemanggilan fungsi</div>
+      </div>
+
+      <!-- Winner Card -->
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wide text-emerald-600">Perbandingan</span>
+          <i data-lucide="zap" class="h-4 w-4 text-emerald-500"></i>
+        </div>
+        <div id="kpiRatio" class="mt-2 text-lg font-bold text-slate-900">-</div>
+        <div id="kpiDiff" class="mt-1 text-xs text-slate-500">Selisih waktu eksekusi</div>
+      </div>
+    </section>
+
+    <!-- Chart Section -->
+    <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-base font-semibold text-slate-900">Grafik Perbandingan Running Time</h2>
+            <span id="chartCompBadge" class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">300 Juta Ops/Detik (Konstan)</span>
+          </div>
+          <p class="mt-0.5 text-xs text-slate-500">Sumbu X menunjukkan panjang teks (<span class="font-mono">N</span> karakter), sumbu Y menunjukkan total waktu eksekusi (ms).</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-100 p-1">
+            <button id="btnStepLinear" type="button" class="rounded-md px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60">
+              Interval Linier
+            </button>
+            <button id="btnStepExp" type="button" class="rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60">
+              Interval Eksponen
+            </button>
+          </div>
+          <div class="inline-flex rounded-lg bg-slate-100 p-1">
+            <button id="btnChartLine" type="button" class="rounded-md bg-white px-3 py-1 text-xs font-semibold text-slate-900 shadow-sm transition">
+              Garis
+            </button>
+            <button id="btnChartBar" type="button" class="rounded-md px-3 py-1 text-xs font-medium text-slate-600 transition hover:text-slate-900">
+              Batang
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="relative h-80 w-full">
+        <canvas id="benchmarkChart"></canvas>
+      </div>
+      <p id="chartScaleNote" class="mt-3 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+        Catatan: Untuk panjang pattern tetap <span class="font-mono font-semibold text-slate-800">m = 10</span>, kompleksitas asli kedua algoritma adalah linier <span class="font-mono font-semibold text-slate-800">Θ(n)</span> (secara umum <span class="font-mono font-semibold text-slate-800">O(n · m)</span>). Kurva tampak melengkung ke atas pada <strong>Interval Eksponen</strong> karena nilai <span class="font-mono">N</span> membesar 2× lipat per langkah.
+      </p>
+    </section>
+
+    <!-- Breakdown Table -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-semibold text-slate-900">Tabel Uraian Running Time</h2>
+          <p id="historyCount" class="text-xs text-slate-500">Diurutkan dari nilai N terkecil hingga terbesar</p>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <th class="py-2.5 pr-3">Panjang Teks (N)</th>
+              <th class="py-2.5 px-3">Skenario Kasus</th>
+              <th class="py-2.5 px-3 text-right text-indigo-600">Iteratif (ms)</th>
+              <th class="py-2.5 px-3 text-right text-rose-600">Rekursif (ms)</th>
+              <th class="py-2.5 px-3 text-right">Selisih (ms)</th>
+              <th class="py-2.5 pl-3 text-right">Perbandingan</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+            <tr>
+              <td colspan="6" class="py-6 text-center text-slate-400">Belum ada data pengujian.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Pseudocode Modal -->
+  <div id="codeModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
+    <div class="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+      <div class="mb-4 flex items-center justify-between border-b border-slate-100 pb-3">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Pseudocode Naive String Matching &amp; Analisis Kompleksitas</h3>
+          <p class="text-xs text-slate-500">Operasi dasar <span class="font-mono">C(n)</span> adalah perbandingan karakter <span class="font-mono">text[i + j] == pattern[j]</span> dengan panjang pattern <span class="font-mono">m = 10</span>.</p>
+        </div>
+        <button id="btnCloseModal" type="button" class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700" aria-label="Tutup">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
+      </div>
+
+      <div class="mb-4 space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-700">
+        <div>
+          <div class="mb-1 font-semibold text-slate-900">Model Estimasi Running Time T(n) ≈ c<sub>op</sub> · C(n):</div>
+          <div class="space-y-1 font-mono text-[11px] text-indigo-800">
+            <div>Iteratif : T(n) ≈ c<sub>op</sub> · C(n) &nbsp;(c<sub>op</sub> = 3,33 ns/operasi dasar pada 300 MOPS)</div>
+            <div>Rekursif : T(n) ≈ c<sub>op</sub> · C(n) + c<sub>call</sub> · Call(n) &nbsp;(c<sub>call</sub> = 8,33 ns/call rekursif)</div>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div class="rounded-lg border border-slate-200 bg-white p-2.5">
+            <div class="mb-1 font-semibold text-slate-900">Notasi Asimtotik (m = 10 karakter)</div>
+            <ul class="space-y-0.5 text-[11px] text-slate-600">
+              <li><span class="font-semibold text-slate-800">Best Case:</span> C<sub>best</sub>(n) = m = 10 ∈ <span class="font-mono font-semibold text-emerald-700">Ω(m)</span></li>
+              <li><span class="font-semibold text-slate-800">Average Case:</span> C<sub>avg</sub>(n) ≈ ((n - m + 1) · m + m) / 2 ∈ <span class="font-mono font-semibold text-indigo-700">Θ(n · m)</span></li>
+              <li><span class="font-semibold text-slate-800">Worst Case:</span> C<sub>worst</sub>(n) = (n - m + 1) · m ∈ <span class="font-mono font-semibold text-rose-700">O(n · m)</span></li>
+            </ul>
+          </div>
+          <div class="rounded-lg border border-slate-200 bg-white p-2.5">
+            <div class="mb-1 font-semibold text-slate-900">Relasi Rekurens (Rekursif — Worst Case)</div>
+            <div class="font-mono text-[11px] text-slate-700">C(n) = C(n - 1) + m, &nbsp;C(m - 1) = 0</div>
+            <div class="mt-1 text-[11px] text-slate-600">Solusi substitusi: <span class="font-mono font-semibold text-slate-800">C(n) = (n - m + 1) · m ∈ Θ(n · m)</span></div>
+            <div class="mt-1 text-[11px] text-emerald-700">Mode Realtime mengukur eksekusi Python langsung di server dengan <code class="font-mono">time.perf_counter()</code>.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div class="rounded-xl border border-indigo-100 bg-slate-950 p-4 text-slate-100">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-semibold text-indigo-400">NaiveSearchIterative</span>
+            <span class="rounded bg-indigo-500/20 px-2 py-0.5 text-[11px] text-indigo-300">O(1) Call Stack</span>
+          </div>
+          <pre class="overflow-x-auto text-xs leading-relaxed text-slate-200"><code>FUNCTION NaiveSearchIterative(text, pattern)
+    n ← length(text)
+    m ← length(pattern)
+
+    IF m == 0 THEN
+        RETURN true
+    END IF
+
+    IF m > n THEN
+        RETURN false
+    END IF
+
+    FOR i ← 0 TO (n - m) DO
+        j ← 0
+        WHILE j &lt; m AND text[i + j] == pattern[j] DO
+            j ← j + 1
+        END WHILE
+
+        IF j == m THEN
+            RETURN true
+        END IF
+    END FOR
+
+    RETURN false
+END FUNCTION</code></pre>
+        </div>
+
+        <div class="rounded-xl border border-rose-100 bg-slate-950 p-4 text-slate-100">
+          <div class="mb-2 flex items-center justify-between">
+            <span class="text-xs font-semibold text-rose-400">NaiveSearchRecursive + MatchAt</span>
+            <span class="rounded bg-rose-500/20 px-2 py-0.5 text-[11px] text-rose-300">O(n + m) Call Stack</span>
+          </div>
+          <pre class="overflow-x-auto text-xs leading-relaxed text-slate-200"><code>FUNCTION MatchAt(text, pattern, i, j)
+    IF j == length(pattern) THEN
+        RETURN true
+    END IF
+
+    IF text[i + j] != pattern[j] THEN
+        RETURN false
+    END IF
+
+    RETURN MatchAt(text, pattern, i, j + 1)
+END FUNCTION
+
+FUNCTION NaiveSearchRecursive(text, pattern, i = 0)
+    n ← length(text)
+    m ← length(pattern)
+
+    IF m == 0 THEN
+        RETURN true
+    END IF
+
+    IF i > (n - m) THEN
+        RETURN false
+    END IF
+
+    IF MatchAt(text, pattern, i, 0) == true THEN
+        RETURN true
+    END IF
+
+    RETURN NaiveSearchRecursive(text, pattern, i + 1)
+END FUNCTION</code></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Computer Speed Profiles & Case Metadata
+    // =========================================================
+    const COMPUTERS = {
+      fixed300: {
+        id: 'fixed300',
+        name: '300 Juta Ops/Detik',
+        shortLabel: '300 Juta Ops/Detik (Konstan)',
+        specText: '300 juta operasi/detik (konstan) · 3,33 ns/operasi dasar · 8,33 ns/pemanggilan fungsi'
+      },
+      realtime: {
+        id: 'realtime',
+        name: 'Server Python (Vercel)',
+        shortLabel: 'Realtime (Server Python)',
+        specText: 'Eksekusi langsung di Server Python (Vercel) menggunakan time.perf_counter()'
+      }
+    };
+
+    const CASES = {
+      best: {
+        id: 'best',
+        label: 'Best Case',
+        hint: 'Best Case: Pattern langsung cocok di indeks awal i = 0 dengan C_best(n) = m = 10 perbandingan karakter (Ω(m)).'
+      },
+      average: {
+        id: 'average',
+        label: 'Average Case',
+        hint: 'Average Case: Pattern ditemukan di pertengahan teks (indeks (n - m)/2) dengan C_avg(n) ≈ ((n - m + 1)·m + m) / 2.'
+      },
+      worst: {
+        id: 'worst',
+        label: 'Worst Case',
+        hint: 'Worst Case: Setiap posisi i = 0..(n - m) gagal di karakter terakhir pattern (mis. teks "aaa...a", pattern "aaa...b"), C_worst(n) = (n - m + 1)·m.'
+      }
+    };
+
+    // =========================================================
+    // 2. Python Flask API Client
+    // =========================================================
+    async function postJson(url, payload) {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      let data = null;
+      try {
+        data = await response.json();
+      } catch (_) {
+        data = null;
+      }
+
+      if (!response.ok) {
+        const message = (data && data.error) ? data.error : `HTTP ${response.status}`;
+        throw new Error(message);
+      }
+      return data;
+    }
+
+    function mapApiRecord(item, mode) {
+      const caseId = item.case_id;
+      const n = Number(item.n);
+      const record = {
+        key: item.key || `${caseId}|${n}`,
+        caseId,
+        caseLabel: item.case_label || (CASES[caseId] ? CASES[caseId].label : caseId),
+        found: Boolean(item.found),
+        n,
+        m: Number(item.m),
+        alignmentsChecked: Number(item.alignments_checked),
+        iterOps: Number(item.iter_ops),
+        iterCalls: Number(item.iter_calls),
+        recOps: Number(item.rec_ops),
+        recCalls: Number(item.rec_calls),
+        times: {}
+      };
+      record.times[mode] = {
+        iterMs: Number(item.iter_ms),
+        recMs: Number(item.rec_ms)
+      };
+      return record;
+    }
+
+    async function fetchSinglePoint(mode, caseId, n) {
+      const item = await postJson('/api/run-single', {
+        mode,
+        case_id: caseId,
+        n
+      });
+      return mapApiRecord(item, mode);
+    }
+
+    async function fetchBatchPoints(mode, caseId, maxN, stepMode) {
+      const items = await postJson('/api/run-batch', {
+        mode,
+        case_id: caseId,
+        max_n: maxN,
+        step_mode: stepMode
+      });
+      return items.map((item) => mapApiRecord(item, mode));
+    }
+
+    // =========================================================
+    // 3. State & DOM Elements
+    // =========================================================
+    const state = {
+      caseId: 'worst',
+      chartType: 'line',
+      stepMode: 'exponential', // 'linear' | 'exponential'
+      computerId: 'fixed300',
+      records: [],
+      lastRecordKey: null,
+      chart: null,
+      isLoading: false,
+      hasCustomPoints: { best: false, average: false, worst: false }
+    };
+
+    const el = {
+      btnCompFast: document.getElementById('btnCompFast'),
+      btnCompSlow: document.getElementById('btnCompSlow'),
+      computerSpecInfo: document.getElementById('computerSpecInfo'),
+      chartCompBadge: document.getElementById('chartCompBadge'),
+      chartScaleNote: document.getElementById('chartScaleNote'),
+      caseHint: document.getElementById('caseHint'),
+      inputN: document.getElementById('inputN'),
+      btnRunSingle: document.getElementById('btnRunSingle'),
+      btnAddPoint: document.getElementById('btnAddPoint'),
+      btnReset: document.getElementById('btnReset'),
+      loadingIndicator: document.getElementById('loadingIndicator'),
+      loadingText: document.getElementById('loadingText'),
+      btnStepLinear: document.getElementById('btnStepLinear'),
+      btnStepExp: document.getElementById('btnStepExp'),
+      btnChartLine: document.getElementById('btnChartLine'),
+      btnChartBar: document.getElementById('btnChartBar'),
+      btnShowCode: document.getElementById('btnShowCode'),
+      btnCloseModal: document.getElementById('btnCloseModal'),
+      codeModal: document.getElementById('codeModal'),
+      kpiIterTime: document.getElementById('kpiIterTime'),
+      kpiIterMeta: document.getElementById('kpiIterMeta'),
+      kpiRecTime: document.getElementById('kpiRecTime'),
+      kpiRecMeta: document.getElementById('kpiRecMeta'),
+      kpiRatio: document.getElementById('kpiRatio'),
+      kpiDiff: document.getElementById('kpiDiff'),
+      historyBody: document.getElementById('historyBody'),
+      historyCount: document.getElementById('historyCount'),
+      toast: document.getElementById('toast'),
+      chartCanvas: document.getElementById('benchmarkChart')
+    };
+
+    let toastTimer = null;
+    function showToast(message) {
+      el.toast.textContent = message;
+      el.toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.toast.classList.add('hidden');
+      }, 2600);
+    }
+
+    function setLoading(isLoading, message = 'Menghitung di server Python...') {
+      state.isLoading = isLoading;
+      if (el.loadingText) el.loadingText.textContent = message;
+      if (el.loadingIndicator) {
+        el.loadingIndicator.classList.toggle('hidden', !isLoading);
+      }
+
+      const controls = [
+        el.btnRunSingle,
+        el.btnAddPoint,
+        el.btnReset,
+        el.btnCompFast,
+        el.btnCompSlow,
+        el.btnStepLinear,
+        el.btnStepExp,
+        ...document.querySelectorAll('.case-btn')
+      ];
+      controls.forEach((btn) => {
+        if (btn) btn.disabled = isLoading;
+      });
+    }
+
+    function getActiveComputer() {
+      return COMPUTERS[state.computerId];
+    }
+
+    function getTimesForRecord(record) {
+      if (!record || !record.times) return null;
+      return record.times[state.computerId] || null;
+    }
+
+    function getVisibleRecords() {
+      return state.records.filter(
+        (r) => r.caseId === state.caseId && Boolean(r.times && r.times[state.computerId])
+      );
+    }
+
+    function formatMs(val) {
+      if (val < 0.01) return val.toFixed(5) + ' ms';
+      if (val < 1) return val.toFixed(4) + ' ms';
+      if (val < 100) return val.toFixed(3) + ' ms';
+      return val.toLocaleString('id-ID', { maximumFractionDigits: 2 }) + ' ms';
+    }
+
+    // =========================================================
+    // 4. Rendering
+    // =========================================================
+    function updateComputerUi() {
+      const comp = getActiveComputer();
+      el.computerSpecInfo.textContent = comp.specText;
+      el.chartCompBadge.textContent = comp.shortLabel;
+
+      const isFixed300 = state.computerId === 'fixed300';
+      el.btnCompFast.className = isFixed300
+        ? 'flex items-center gap-2.5 rounded-xl border-2 border-indigo-600 bg-indigo-50/70 px-3.5 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-60'
+        : 'flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60';
+
+      el.btnCompSlow.className = !isFixed300
+        ? 'flex items-center gap-2.5 rounded-xl border-2 border-emerald-600 bg-emerald-50/70 px-3.5 py-2.5 text-left transition disabled:cursor-not-allowed disabled:opacity-60'
+        : 'flex items-center gap-2.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60';
+
+      el.chartCompBadge.className = isFixed300
+        ? 'rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700'
+        : 'rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700';
+
+      el.btnCompFast.querySelector('div').className = isFixed300
+        ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-white'
+        : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-600';
+      el.btnCompSlow.querySelector('div').className = !isFixed300
+        ? 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-600 text-white'
+        : 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-600';
+    }
+
+    function updateCaseUi() {
+      el.caseHint.textContent = CASES[state.caseId].hint;
+      document.querySelectorAll('.case-btn').forEach((btn) => {
+        const isSelected = btn.getAttribute('data-case') === state.caseId;
+        btn.className = isSelected
+          ? 'case-btn rounded-xl border-2 border-indigo-600 bg-indigo-50 px-3 py-2.5 text-center text-xs font-bold text-indigo-700 transition disabled:cursor-not-allowed disabled:opacity-60'
+          : 'case-btn rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-center text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60';
+      });
+    }
+
+    function updateKpis(record) {
+      const times = getTimesForRecord(record);
+      if (!record || !times) {
+        el.kpiIterTime.textContent = '-';
+        el.kpiIterMeta.textContent = 'Operasi dasar & pemanggilan fungsi';
+        el.kpiRecTime.textContent = '-';
+        el.kpiRecMeta.textContent = 'Operasi dasar & pemanggilan fungsi';
+        el.kpiRatio.textContent = '-';
+        el.kpiDiff.textContent = 'Selisih waktu eksekusi';
+        return;
+      }
+
+      const { iterMs, recMs } = times;
+      el.kpiIterTime.textContent = formatMs(iterMs);
+      el.kpiIterMeta.textContent = `C(n) = ${record.iterOps.toLocaleString('id-ID')} op dasar · ${record.iterCalls.toLocaleString('id-ID')} call (${record.alignmentsChecked.toLocaleString('id-ID')} posisi i)`;
+
+      el.kpiRecTime.textContent = formatMs(recMs);
+      el.kpiRecMeta.textContent = `C(n) = ${record.recOps.toLocaleString('id-ID')} op dasar · ${record.recCalls.toLocaleString('id-ID')} call rekursif`;
+
+      const diff = Math.abs(recMs - iterMs);
+      if (iterMs > 0 && recMs > 0) {
+        if (iterMs <= recMs) {
+          el.kpiRatio.textContent = `Iteratif ${(recMs / iterMs).toFixed(2)}x lebih cepat`;
+        } else {
+          el.kpiRatio.textContent = `Rekursif ${(iterMs / recMs).toFixed(2)}x lebih cepat`;
+        }
+      } else {
+        el.kpiRatio.textContent = 'Setara';
+      }
+      el.kpiDiff.textContent = `${record.caseLabel} · Selisih ${formatMs(diff)}`;
+    }
+
+    function renderChart() {
+      const sorted = [...getVisibleRecords()].sort((a, b) => a.n - b.n);
+      const isLine = state.chartType === 'line';
+
+      const labels = sorted.map((r) => r.n.toLocaleString('id-ID'));
+      const iterData = sorted.map((r) => Number(getTimesForRecord(r).iterMs.toFixed(6)));
+      const recData = sorted.map((r) => Number(getTimesForRecord(r).recMs.toFixed(6)));
+
+      if (sorted.length > 0) {
+        labels.unshift('0');
+        iterData.unshift(0);
+        recData.unshift(0);
+      }
+
+      if (state.chart) {
+        state.chart.destroy();
+      }
+
+      state.chart = new Chart(el.chartCanvas, {
+        type: state.chartType,
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Iteratif (ms)',
+              data: iterData,
+              borderColor: '#4f46e5',
+              backgroundColor: isLine ? 'rgba(79, 70, 229, 0.12)' : 'rgba(79, 70, 229, 0.85)',
+              borderWidth: 2.5,
+              tension: 0.15,
+              fill: isLine,
+              pointRadius: 4.5,
+              pointHoverRadius: 6.5,
+              borderRadius: isLine ? 0 : 6
+            },
+            {
+              label: 'Rekursif (ms)',
+              data: recData,
+              borderColor: '#e11d48',
+              backgroundColor: isLine ? 'rgba(225, 29, 72, 0.10)' : 'rgba(225, 29, 72, 0.85)',
+              borderWidth: 2.5,
+              tension: 0.15,
+              fill: isLine,
+              pointRadius: 4.5,
+              pointHoverRadius: 6.5,
+              borderRadius: isLine ? 0 : 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: {
+            mode: 'index',
+            intersect: false
+          },
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                usePointStyle: true,
+                padding: 16,
+                font: { family: 'Inter', size: 12, weight: '600' }
+              }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                title: function (items) {
+                  if (!items.length) return '';
+                  return `N = ${items[0].label} karakter`;
+                },
+                label: function (ctx) {
+                  return `${ctx.dataset.label}: ${formatMs(ctx.raw)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: '#f8fafc' },
+              ticks: {
+                maxRotation: 0,
+                autoSkip: false
+              },
+              title: {
+                display: true,
+                text: 'Panjang Teks (N karakter)',
+                font: { family: 'Inter', size: 12, weight: '600' },
+                color: '#475569'
+              }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              title: {
+                display: true,
+                text: `Running Time (ms) — ${getActiveComputer().name}`,
+                font: { family: 'Inter', size: 12, weight: '600' },
+                color: '#475569'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    function renderTable() {
+      const comp = getActiveComputer();
+      const visible = getVisibleRecords();
+      el.historyCount.textContent = `${visible.length} baris uraian ${CASES[state.caseId].label} (urut N terkecil → terbesar) · ${comp.shortLabel}`;
+      if (visible.length === 0) {
+        el.historyBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada data pengujian.</td></tr>';
+        return;
+      }
+
+      const sorted = [...visible].sort((a, b) => a.n - b.n);
+      const rows = sorted.map((r) => {
+        const { iterMs, recMs } = getTimesForRecord(r);
+        const diffMs = Math.abs(recMs - iterMs);
+        let ratioText = '-';
+        if (iterMs > 0 && recMs > 0) {
+          if (iterMs <= recMs) {
+            ratioText = `<span class="font-medium text-indigo-700">Iteratif ${(recMs / iterMs).toFixed(2)}x</span>`;
+          } else {
+            ratioText = `<span class="font-medium text-rose-700">Rekursif ${(iterMs / recMs).toFixed(2)}x</span>`;
+          }
+        }
+
+        return `
+          <tr class="transition hover:bg-slate-50/80">
+            <td class="py-2.5 pr-3 font-mono font-semibold text-slate-900">N = ${r.n.toLocaleString('id-ID')}</td>
+            <td class="py-2.5 px-3 text-slate-600">${r.caseLabel}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-medium text-indigo-700">${formatMs(iterMs)}</td>
+            <td class="py-2.5 px-3 text-right font-mono font-medium text-rose-700">${formatMs(recMs)}</td>
+            <td class="py-2.5 px-3 text-right font-mono text-slate-600">${formatMs(diffMs)}</td>
+            <td class="py-2.5 pl-3 text-right">${ratioText}</td>
+          </tr>
+        `;
+      });
+
+      el.historyBody.innerHTML = rows.join('');
+    }
+
+    function renderAll() {
+      updateComputerUi();
+      updateCaseUi();
+      const visible = getVisibleRecords();
+      const activeRecord = visible.find((r) => r.key === state.lastRecordKey) || visible[visible.length - 1] || null;
+      updateKpis(activeRecord);
+      renderChart();
+      renderTable();
+    }
+
+    function addOrUpdateRecord(record) {
+      const idx = state.records.findIndex((r) => r.key === record.key);
+      if (idx >= 0) {
+        const mergedTimes = Object.assign({}, state.records[idx].times, record.times);
+        state.records[idx] = Object.assign({}, state.records[idx], record, { times: mergedTimes });
+      } else {
+        state.records.push(record);
+      }
+      state.lastRecordKey = record.key;
+      renderAll();
+    }
+
+    // =========================================================
+    // 5. Async API Workflows & Event Listeners
+    // =========================================================
+    async function runBatchForActiveCase(showNotice = true) {
+      if (state.isLoading) return;
+      const baseN = Math.max(1, parseInt(el.inputN.value, 10) || 50000);
+      const mode = state.computerId;
+      const caseId = state.caseId;
+      const stepMode = state.stepMode;
+
+      setLoading(true, 'Menghitung di server Python...');
+      try {
+        const batchRecords = await fetchBatchPoints(mode, caseId, baseN, stepMode);
+        const existingByKey = new Map(
+          state.records
+            .filter((r) => r.caseId === caseId)
+            .map((r) => [r.key, r])
+        );
+
+        state.records = state.records.filter((r) => r.caseId !== caseId);
+        let lastRecord = null;
+        for (const rec of batchRecords) {
+          const prev = existingByKey.get(rec.key);
+          if (prev && prev.times) {
+            rec.times = Object.assign({}, prev.times, rec.times);
+          }
+          state.records.push(rec);
+          lastRecord = rec;
+        }
+        state.lastRecordKey = lastRecord ? lastRecord.key : null;
+        state.hasCustomPoints[caseId] = false;
+        renderAll();
+
+        if (showNotice) {
+          const modeLabel = stepMode === 'linear' ? 'Interval Linier' : 'Interval Eksponen';
+          showToast(`Grafik (${modeLabel}) ${CASES[caseId].label} hingga N = ${baseN.toLocaleString('id-ID')} diperbarui.`);
+        }
+      } catch (err) {
+        showToast(`Gagal menghitung di server Python: ${err.message}`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function ensureTimesForCurrentMode() {
+      const mode = state.computerId;
+      const caseId = state.caseId;
+      const recordsForCase = state.records.filter((r) => r.caseId === caseId);
+
+      if (recordsForCase.length === 0) {
+        await runBatchForActiveCase(false);
+        return;
+      }
+
+      const missing = recordsForCase.filter((r) => !r.times || !r.times[mode]);
+      if (missing.length === 0) {
+        renderAll();
+        return;
+      }
+
+      if (!state.hasCustomPoints[caseId] && missing.length > 1) {
+        await runBatchForActiveCase(false);
+        return;
+      }
+
+      setLoading(true, 'Menghitung di server Python...');
+      try {
+        for (const r of missing) {
+          const fresh = await fetchSinglePoint(mode, r.caseId, r.n);
+          const idx = state.records.findIndex((item) => item.key === fresh.key);
+          if (idx >= 0) {
+            state.records[idx].times = Object.assign({}, state.records[idx].times, fresh.times);
+          }
+        }
+        renderAll();
+      } catch (err) {
+        showToast(`Gagal menghitung di server Python: ${err.message}`);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function setComputer(computerId) {
+      if (state.computerId === computerId || state.isLoading) return;
+      state.computerId = computerId;
+      updateComputerUi();
+      await ensureTimesForCurrentMode();
+      showToast(`Beralih ke ${getActiveComputer().shortLabel}`);
+    }
+
+    el.btnCompFast.addEventListener('click', () => setComputer('fixed300'));
+    el.btnCompSlow.addEventListener('click', () => setComputer('realtime'));
+
+    document.querySelectorAll('.case-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (state.isLoading) return;
+        state.caseId = btn.getAttribute('data-case');
+        updateCaseUi();
+        if (getVisibleRecords().length === 0) {
+          await ensureTimesForCurrentMode();
+        } else {
+          renderAll();
+        }
+      });
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        el.inputN.value = btn.getAttribute('data-preset');
+      });
+    });
+
+    el.btnRunSingle.addEventListener('click', async () => {
+      const parsedN = parseInt(el.inputN.value, 10);
+      if (Number.isNaN(parsedN) || parsedN < 1) {
+        showToast('Masukkan panjang teks N minimal 1.');
+        return;
+      }
+      await runBatchForActiveCase(true);
+    });
+
+    el.btnAddPoint.addEventListener('click', async () => {
+      if (state.isLoading) return;
+      const parsedN = parseInt(el.inputN.value, 10);
+      if (Number.isNaN(parsedN) || parsedN < 1) {
+        showToast('Masukkan panjang teks N minimal 1.');
+        return;
+      }
+
+      setLoading(true, 'Menghitung 1 titik di server Python...');
+      try {
+        const record = await fetchSinglePoint(state.computerId, state.caseId, parsedN);
+        state.hasCustomPoints[state.caseId] = true;
+        addOrUpdateRecord(record);
+        showToast(`Titik N = ${parsedN.toLocaleString('id-ID')} ditambahkan ke ${record.caseLabel}`);
+      } catch (err) {
+        showToast(`Gagal menambah titik: ${err.message}`);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    el.btnReset.addEventListener('click', () => {
+      if (state.isLoading) return;
+      state.records = [];
+      state.lastRecordKey = null;
+      state.hasCustomPoints = { best: false, average: false, worst: false };
+      renderAll();
+      showToast('Data pengujian telah direset.');
+    });
+
+    function setChartType(type) {
+      state.chartType = type;
+      const isLine = type === 'line';
+      el.btnChartLine.className = isLine
+        ? 'rounded-md bg-white px-3 py-1 text-xs font-semibold text-slate-900 shadow-sm transition'
+        : 'rounded-md px-3 py-1 text-xs font-medium text-slate-600 transition hover:text-slate-900';
+      el.btnChartBar.className = !isLine
+        ? 'rounded-md bg-white px-3 py-1 text-xs font-semibold text-slate-900 shadow-sm transition'
+        : 'rounded-md px-3 py-1 text-xs font-medium text-slate-600 transition hover:text-slate-900';
+      renderChart();
+    }
+
+    function updateScaleNote() {
+      if (!el.chartScaleNote) return;
+      if (state.stepMode === 'linear') {
+        el.chartScaleNote.innerHTML = 'Untuk panjang pattern tetap <span class="font-mono font-semibold text-slate-800">m = 10</span>, kompleksitas kedua algoritma adalah linier <span class="font-mono font-semibold text-slate-800">Θ(n)</span> (kecuali Best Case <span class="font-mono font-semibold text-slate-800">Ω(m)</span>), sehingga kurva membentuk garis lurus pada <strong>Interval Linier</strong>.';
+      } else {
+        el.chartScaleNote.innerHTML = 'Catatan: Untuk panjang pattern tetap <span class="font-mono font-semibold text-slate-800">m = 10</span>, kompleksitas asli kedua algoritma adalah linier <span class="font-mono font-semibold text-slate-800">Θ(n)</span> (secara umum <span class="font-mono font-semibold text-slate-800">O(n · m)</span>). Kurva tampak melengkung ke atas pada <strong>Interval Eksponen</strong> karena nilai <span class="font-mono">N</span> membesar 2× lipat per langkah.';
+      }
+    }
+
+    async function setStepMode(mode) {
+      if (state.isLoading) return;
+      state.stepMode = mode;
+      const isLinear = mode === 'linear';
+      el.btnStepLinear.className = isLinear
+        ? 'rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60'
+        : 'rounded-md px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60';
+      el.btnStepExp.className = !isLinear
+        ? 'rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-slate-900 shadow-sm transition disabled:cursor-not-allowed disabled:opacity-60'
+        : 'rounded-md px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60';
+      updateScaleNote();
+      await runBatchForActiveCase(true);
+    }
+
+    el.btnStepLinear.addEventListener('click', () => setStepMode('linear'));
+    el.btnStepExp.addEventListener('click', () => setStepMode('exponential'));
+    el.btnChartLine.addEventListener('click', () => setChartType('line'));
+    el.btnChartBar.addEventListener('click', () => setChartType('bar'));
+
+    el.btnShowCode.addEventListener('click', () => {
+      el.codeModal.classList.remove('hidden');
+      el.codeModal.classList.add('flex');
+    });
+
+    function closeModal() {
+      el.codeModal.classList.add('hidden');
+      el.codeModal.classList.remove('flex');
+    }
+    el.btnCloseModal.addEventListener('click', closeModal);
+    el.codeModal.addEventListener('click', (e) => {
+      if (e.target === el.codeModal) closeModal();
+    });
+
+    // =========================================================
+    // 6. Initialization
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+      updateScaleNote();
+      runBatchForActiveCase(false);
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+"""Entry point Flask untuk API perbandingan Naive String Matching (Vercel Serverless)."""
+from __future__ import annotations
+
+import math
+import os
+import sys
+from typing import Any, Dict, List
+
+from flask import Flask, jsonify, request, send_from_directory
+
+API_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(API_DIR)
+if API_DIR not in sys.path:
+    sys.path.insert(0, API_DIR)
+
+from uji_iteratif import evaluate_iterative, load_titles  # noqa: E402
+from uji_rekursif import evaluate_recursive  # noqa: E402
+
+# Naikkan batas rekursi global di atas default (1000)
+if sys.getrecursionlimit() < 10000:
+    sys.setrecursionlimit(10000)
+
+app = Flask(__name__)
+
+# =========================================================
+# Cache Dataset di Memori (dibaca sekali saat cold start)
+# =========================================================
+DATASET_PATH = os.path.join(ROOT_DIR, "data", "indonesian-news-title.csv")
+DATASET_TITLES: List[str] = []
+DATASET_CORPUS: str = ""
+
+if os.path.exists(DATASET_PATH):
+    DATASET_TITLES = load_titles(DATASET_PATH)
+    DATASET_CORPUS = " ".join(DATASET_TITLES)
+
+VALID_MODES = {"fixed300", "realtime"}
+VALID_CASES = {
+    "best": "Best Case",
+    "average": "Average Case",
+    "worst": "Worst Case",
+}
+VALID_STEP_MODES = {"linear", "exponential"}
+
+
+def _js_round(value: float) -> int:
+    """Pembulatan half-up yang identik dengan Math.round() di JavaScript."""
+    return int(math.floor(value + 0.5))
+
+
+def build_batch_sizes(max_n: int, step_mode: str) -> List[int]:
+    """Hasilkan hingga 10 titik nilai N sesuai interval linier atau eksponen 2x."""
+    target = max(1, int(max_n))
+    if target <= 10:
+        return list(range(1, target + 1))
+
+    sizes = set()
+    if step_mode == "linear":
+        for i in range(1, 11):
+            sizes.add(max(1, _js_round((target * i) / 10.0)))
+    else:
+        for i in range(10):
+            val = max(1, _js_round(target * (2.0 ** (i - 9))))
+            sizes.add(val)
+
+    return sorted(sizes)
+
+
+def evaluate_point(mode: str, case_id: str, n: int) -> Dict[str, Any]:
+    """Evaluasi 1 titik panjang teks N untuk algoritma iteratif & rekursif."""
+    iter_res = evaluate_iterative(
+        case_id=case_id,
+        n=n,
+        mode=mode,
+        dataset_corpus=DATASET_CORPUS,
+    )
+    rec_res = evaluate_recursive(
+        case_id=case_id,
+        n=n,
+        mode=mode,
+        dataset_corpus=DATASET_CORPUS,
+    )
+
+    total_n = iter_res["n"]
+    return {
+        "key": f"{case_id}|{total_n}",
+        "mode": mode,
+        "case_id": case_id,
+        "case_label": VALID_CASES[case_id],
+        "found": iter_res["found"],
+        "n": total_n,
+        "m": iter_res["m"],
+        "alignments_checked": iter_res["alignments_checked"],
+        "iter_ops": iter_res["iter_ops"],
+        "iter_calls": iter_res["iter_calls"],
+        "iter_ms": iter_res["iter_ms"],
+        "rec_ops": rec_res["rec_ops"],
+        "rec_calls": rec_res["rec_calls"],
+        "rec_ms": rec_res["rec_ms"],
+    }
+
+
+def _parse_positive_int(value: Any, field_name: str) -> int:
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Parameter '{field_name}' harus berupa bilangan bulat.") from exc
+    if parsed < 1:
+        raise ValueError(f"Parameter '{field_name}' harus minimal 1.")
+    return parsed
+
+
+@app.route("/", methods=["GET"])
+def serve_index():
+    """Sajikan index.html saat dijalankan lokal lewat Flask."""
+    return send_from_directory(ROOT_DIR, "index.html")
+
+
+@app.route("/api/health", methods=["GET"])
+def api_health():
+    return jsonify(
+        {
+            "status": "ok",
+            "dataset_loaded": bool(DATASET_TITLES),
+            "dataset_titles": len(DATASET_TITLES),
+            "recursion_limit": sys.getrecursionlimit(),
+        }
+    )
+
+
+@app.route("/api/run-single", methods=["POST"])
+def api_run_single():
+    payload = request.get_json(silent=True) or {}
+    mode = payload.get("mode", "fixed300")
+    case_id = payload.get("case_id", "worst")
+
+    if mode not in VALID_MODES:
+        return jsonify({"error": "Parameter 'mode' harus 'fixed300' atau 'realtime'."}), 400
+    if case_id not in VALID_CASES:
+        return jsonify({"error": "Parameter 'case_id' harus 'best', 'average', atau 'worst'."}), 400
+
+    try:
+        n = _parse_positive_int(payload.get("n"), "n")
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+    result = evaluate_point(mode=mode, case_id=case_id, n=n)
+    return jsonify(result)
+
+
+@app.route("/api/run-batch", methods=["POST"])
+def api_run_batch():
+    payload = request.get_json(silent=True) or {}
+    mode = payload.get("mode", "fixed300")
+    case_id = payload.get("case_id", "worst")
+    step_mode = payload.get("step_mode", "exponential")
+
+    if mode not in VALID_MODES:
+        return jsonify({"error": "Parameter 'mode' harus 'fixed300' atau 'realtime'."}), 400
+    if case_id not in VALID_CASES:
+        return jsonify({"error": "Parameter 'case_id' harus 'best', 'average', atau 'worst'."}), 400
+    if step_mode not in VALID_STEP_MODES:
+        return jsonify({"error": "Parameter 'step_mode' harus 'exponential' atau 'linear'."}), 400
+
+    try:
+        max_n = _parse_positive_int(payload.get("max_n"), "max_n")
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+
+    sizes = build_batch_sizes(max_n=max_n, step_mode=step_mode)
+    results = [evaluate_point(mode=mode, case_id=case_id, n=n) for n in sizes]
+    return jsonify(results)
+
+
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000, debug=True)
