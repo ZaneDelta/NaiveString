@@ -74,30 +74,33 @@ def build_batch_sizes(max_n: int, step_mode: str) -> List[int]:
     return sorted(sizes)
 
 
-def evaluate_point(mode: str, case_id: str, n: int) -> Dict[str, Any]:
-    """Evaluasi 1 titik panjang teks N untuk algoritma iteratif & rekursif."""
+def evaluate_point(mode: str, case_id: str, n: int, m: int = 10) -> Dict[str, Any]:
+    """Evaluasi 1 titik panjang teks N dengan panjang pattern m untuk iteratif & rekursif."""
     iter_res = evaluate_iterative(
         case_id=case_id,
         n=n,
         mode=mode,
+        pattern_length=m,
         dataset_corpus=DATASET_CORPUS,
     )
     rec_res = evaluate_recursive(
         case_id=case_id,
         n=n,
         mode=mode,
+        pattern_length=m,
         dataset_corpus=DATASET_CORPUS,
     )
 
     total_n = iter_res["n"]
     return {
-        "key": f"{case_id}|{total_n}",
+        "key": f"{case_id}|{m}|{total_n}",
         "mode": mode,
         "case_id": case_id,
         "case_label": VALID_CASES[case_id],
         "found": iter_res["found"],
         "n": total_n,
         "m": iter_res["m"],
+        "requested_m": m,
         "alignments_checked": iter_res["alignments_checked"],
         "iter_ops": iter_res["iter_ops"],
         "iter_calls": iter_res["iter_calls"],
@@ -151,10 +154,11 @@ def api_run_single():
 
     try:
         n = _parse_positive_int(payload.get("n"), "n")
+        m = _parse_positive_int(payload.get("m", 10), "m")
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
 
-    result = evaluate_point(mode=mode, case_id=case_id, n=n)
+    result = evaluate_point(mode=mode, case_id=case_id, n=n, m=m)
     return jsonify(result)
 
 
@@ -175,11 +179,12 @@ def api_run_batch():
 
     try:
         max_n = _parse_positive_int(payload.get("max_n"), "max_n")
+        m = _parse_positive_int(payload.get("m", 10), "m")
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
 
     sizes = build_batch_sizes(max_n=max_n, step_mode=step_mode)
-    results = [evaluate_point(mode=mode, case_id=case_id, n=n) for n in sizes]
+    results = [evaluate_point(mode=mode, case_id=case_id, n=n, m=m) for n in sizes]
     return jsonify(results)
 
 

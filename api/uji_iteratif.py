@@ -15,6 +15,7 @@ PATTERN_LENGTH = 10
 NS_PER_OP_300M = 1_000_000_000 / 300_000_000  # ~3.333333 ns
 NS_PER_CALL_300M = NS_PER_OP_300M * 2.5       # ~8.333333 ns
 MAX_REALTIME_CHUNK_N = 1000
+MAX_REALTIME_CHUNK_M = 200
 
 
 def NaiveSearchIterative(text: str, pattern: str) -> bool:
@@ -102,27 +103,28 @@ def build_realtime_sample(
     dataset_corpus: Optional[str] = None,
 ) -> tuple[str, str, float]:
     """Siapkan sampel (text, pattern, scale) untuk pengukuran realtime yang aman."""
-    chunk_n = max(m, min(total_n, MAX_REALTIME_CHUNK_N))
+    chunk_m = max(1, min(m, MAX_REALTIME_CHUNK_M))
+    chunk_n = max(chunk_m, min(total_n, MAX_REALTIME_CHUNK_N))
 
     if case_id == "best":
         if dataset_corpus and len(dataset_corpus) >= chunk_n:
             text = dataset_corpus[:chunk_n]
-            pattern = text[:m]
+            pattern = text[:chunk_m]
         else:
-            pattern = "a" * max(0, m - 1) + "b"
-            text = pattern + "a" * max(0, chunk_n - m)
-        return text, pattern, 1.0
+            pattern = "a" * max(0, chunk_m - 1) + "b"
+            text = pattern + "a" * max(0, chunk_n - chunk_m)
+        return text, pattern, m / chunk_m
 
-    pattern = "a" * max(0, m - 1) + "b"
+    pattern = "a" * max(0, chunk_m - 1) + "b"
     if case_id == "average":
-        mid = (chunk_n - m) // 2
-        text = "a" * mid + pattern + "a" * max(0, chunk_n - mid - m)
+        mid = (chunk_n - chunk_m) // 2
+        text = "a" * mid + pattern + "a" * max(0, chunk_n - mid - chunk_m)
     else:
         text = "a" * chunk_n
 
-    full_alignments = max(1, total_n - m + 1)
-    chunk_alignments = max(1, chunk_n - m + 1)
-    scale = full_alignments / chunk_alignments
+    full_ops = max(1, total_n - m + 1) * m
+    chunk_ops = max(1, chunk_n - chunk_m + 1) * chunk_m
+    scale = full_ops / chunk_ops
     return text, pattern, scale
 
 
