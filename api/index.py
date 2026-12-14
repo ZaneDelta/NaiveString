@@ -204,7 +204,14 @@ def api_search_csv():
 
     keyword = raw_keyword.lower()
     total_available = len(DATASET_TITLES)
-    n_titles = total_available
+
+    try:
+        n_titles = _parse_positive_int(payload.get("n_titles", total_available), "n_titles")
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+    if n_titles > total_available:
+        max_fmt = f"{total_available:,}".replace(",", ".")
+        return jsonify({"error": f"Jumlah judul berita maksimal {max_fmt} baris."}), 400
 
     try:
         limit = _parse_positive_int(payload.get("limit", 50), "limit")
