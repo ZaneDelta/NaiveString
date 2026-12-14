@@ -44,6 +44,19 @@
       </div>
     </header>
 
+    <!-- Mode Switcher: Benchmark vs Search Asli CSV -->
+    <nav class="mb-5 grid grid-cols-1 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm sm:grid-cols-2" aria-label="Mode Aplikasi">
+      <button id="btnTabBenchmark" type="button" class="flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition">
+        <i data-lucide="bar-chart-3" class="h-4 w-4"></i>
+        <span>Benchmark Kompleksitas (Best / Avg / Worst)</span>
+      </button>
+      <button id="btnTabRealSearch" type="button" class="flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+        <i data-lucide="search" class="h-4 w-4"></i>
+        <span>Mode Search Asli (Dataset CSV Berita)</span>
+      </button>
+    </nav>
+
+    <div id="benchmarkView">
     <!-- Computer Speed Selector -->
     <section class="mb-5 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -246,6 +259,161 @@
         </table>
       </div>
     </section>
+    </div>
+
+    <!-- Real CSV Search Mode View -->
+    <div id="realSearchView" class="hidden">
+      <!-- Search Info & Control Panel -->
+      <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+          <div>
+            <h2 class="text-sm font-semibold text-slate-900">Pencarian Nyata pada Dataset Judul Berita Indonesia</h2>
+            <p class="mt-0.5 text-xs text-slate-500">
+              Menjalankan <code class="rounded bg-slate-100 px-1 py-0.5 text-[11px] text-slate-700">NaiveSearchIterative</code> &amp; <code class="rounded bg-slate-100 px-1 py-0.5 text-[11px] text-slate-700">NaiveSearchRecursive</code> langsung pada <code class="rounded bg-slate-100 px-1 py-0.5 text-[11px] text-slate-700">indonesian-news-title.csv</code> di Server Python.
+            </p>
+          </div>
+          <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">91.017 Judul Tersedia</span>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-12">
+          <!-- Keyword Input -->
+          <div class="md:col-span-6">
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="inputSearchKeyword" class="text-sm font-medium text-slate-700">Kata Kunci (<span class="font-mono">pattern</span>)</label>
+              <span class="text-xs text-slate-400">Case-insensitive</span>
+            </div>
+            <div class="relative">
+              <input id="inputSearchKeyword" type="text" value="corona" maxlength="100" placeholder="Masukkan kata kunci (mis. corona, jokowi, bni)..." class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-medium text-slate-900 focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button type="button" data-keyword="corona" class="keyword-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">corona</button>
+              <button type="button" data-keyword="jokowi" class="keyword-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">jokowi</button>
+              <button type="button" data-keyword="indonesia" class="keyword-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">indonesia</button>
+              <button type="button" data-keyword="ekonomi" class="keyword-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">ekonomi</button>
+              <button type="button" data-keyword="jakarta" class="keyword-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">jakarta</button>
+              <button type="button" data-keyword="bni" class="keyword-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">bni</button>
+            </div>
+          </div>
+
+          <!-- Number of Titles N -->
+          <div class="md:col-span-6">
+            <div class="mb-1.5 flex items-center justify-between">
+              <label for="inputSearchN" class="text-sm font-medium text-slate-700">Jumlah Judul Berita (<span class="font-mono">N</span> baris)</label>
+              <span class="text-xs text-slate-400">Maks. 91.017 judul</span>
+            </div>
+            <div class="flex items-center gap-2.5">
+              <input id="inputSearchN" type="number" min="1" max="91017" step="1" value="10000" placeholder="Jumlah judul berita..." class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none" />
+              <span class="shrink-0 text-xs font-medium text-slate-500">judul</span>
+            </div>
+            <div class="mt-2.5 flex flex-wrap gap-1.5">
+              <button type="button" data-search-n="1000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">1.000</button>
+              <button type="button" data-search-n="5000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">5.000</button>
+              <button type="button" data-search-n="10000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">10.000</button>
+              <button type="button" data-search-n="20000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">20.000</button>
+              <button type="button" data-search-n="50000" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">50.000</button>
+              <button type="button" data-search-n="91017" class="search-n-preset-btn rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">Semua (91.017)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="mt-5 flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-4">
+          <button id="btnRunRealSearch" type="button" class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60">
+            <i data-lucide="search" class="h-4 w-4"></i>
+            <span>Cari di Dataset CSV</span>
+          </button>
+          <div id="searchLoadingIndicator" class="hidden inline-flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700" role="status" aria-live="polite">
+            <svg class="h-3.5 w-3.5 animate-spin text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+            </svg>
+            <span>Mencari di dataset CSV (server Python)...</span>
+          </div>
+          <button id="btnResetRealSearch" type="button" class="ml-auto inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60">
+            <i data-lucide="rotate-ccw" class="h-4 w-4"></i>
+            <span>Reset Riwayat</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Real Search KPI Summary Cards -->
+      <section class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wide text-indigo-600">Iteratif (CSV Asli)</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-indigo-600"></span>
+          </div>
+          <div id="searchKpiIterTime" class="mt-2 font-mono text-2xl font-bold text-slate-900">-</div>
+          <div id="searchKpiIterMeta" class="mt-1 text-xs text-slate-500">Operasi perbandingan karakter &amp; judul dipindai</div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wide text-rose-600">Rekursif (CSV Asli)</span>
+            <span class="h-2.5 w-2.5 rounded-full bg-rose-600"></span>
+          </div>
+          <div id="searchKpiRecTime" class="mt-2 font-mono text-2xl font-bold text-slate-900">-</div>
+          <div id="searchKpiRecMeta" class="mt-1 text-xs text-slate-500">Operasi perbandingan karakter &amp; call rekursif</div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wide text-emerald-600">Hasil &amp; Perbandingan</span>
+            <i data-lucide="zap" class="h-4 w-4 text-emerald-500"></i>
+          </div>
+          <div id="searchKpiRatio" class="mt-2 text-lg font-bold text-slate-900">-</div>
+          <div id="searchKpiDiff" class="mt-1 text-xs text-slate-500">Jumlah judul ditemukan &amp; selisih waktu</div>
+        </div>
+      </section>
+
+      <!-- Matching Titles Results -->
+      <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Hasil Pencarian Judul Berita</h2>
+            <p id="searchMatchesMeta" class="text-xs text-slate-500">Masukkan kata kunci lalu klik "Cari di Dataset CSV".</p>
+          </div>
+          <span id="searchFoundBadge" class="hidden rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">0 ditemukan</span>
+        </div>
+        <div id="searchMatchesList" class="max-h-96 divide-y divide-slate-100 overflow-y-auto rounded-xl border border-slate-100">
+          <div class="px-4 py-8 text-center text-sm text-slate-400">Belum ada hasil pencarian.</div>
+        </div>
+      </section>
+
+      <!-- Real Search History Chart & Table -->
+      <section class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">Riwayat Perbandingan Search CSV (Realtime Python)</h2>
+            <p id="searchHistoryCount" class="text-xs text-slate-500">Setiap pencarian akan dicatat otomatis untuk membandingkan waktu eksekusi</p>
+          </div>
+        </div>
+
+        <div class="relative mb-5 h-64 w-full">
+          <canvas id="realSearchChart"></canvas>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-2.5 pr-3">Kata Kunci</th>
+                <th class="py-2.5 px-3 text-right">N Judul</th>
+                <th class="py-2.5 px-3 text-right">Ditemukan</th>
+                <th class="py-2.5 px-3 text-right text-indigo-600">Iteratif (ms)</th>
+                <th class="py-2.5 px-3 text-right text-rose-600">Rekursif (ms)</th>
+                <th class="py-2.5 pl-3 text-right">Perbandingan</th>
+              </tr>
+            </thead>
+            <tbody id="searchHistoryBody" class="divide-y divide-slate-100 text-xs sm:text-sm">
+              <tr>
+                <td colspan="6" class="py-6 text-center text-slate-400">Belum ada riwayat pencarian CSV.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
   </div>
 
   <!-- Pseudocode Modal -->
@@ -1010,13 +1178,352 @@ END FUNCTION</code></pre>
     });
 
     // =========================================================
-    // 6. Initialization
+    // 6. Mode Search Asli (Dataset CSV) Logic
+    // =========================================================
+    const realSearchState = {
+      activeTab: 'benchmark', // 'benchmark' | 'realsearch'
+      isLoading: false,
+      hasInitialized: false,
+      latest: null,
+      history: [],
+      chart: null
+    };
+
+    const searchEl = {
+      btnTabBenchmark: document.getElementById('btnTabBenchmark'),
+      btnTabRealSearch: document.getElementById('btnTabRealSearch'),
+      benchmarkView: document.getElementById('benchmarkView'),
+      realSearchView: document.getElementById('realSearchView'),
+      inputKeyword: document.getElementById('inputSearchKeyword'),
+      inputN: document.getElementById('inputSearchN'),
+      btnRun: document.getElementById('btnRunRealSearch'),
+      btnReset: document.getElementById('btnResetRealSearch'),
+      loadingIndicator: document.getElementById('searchLoadingIndicator'),
+      kpiIterTime: document.getElementById('searchKpiIterTime'),
+      kpiIterMeta: document.getElementById('searchKpiIterMeta'),
+      kpiRecTime: document.getElementById('searchKpiRecTime'),
+      kpiRecMeta: document.getElementById('searchKpiRecMeta'),
+      kpiRatio: document.getElementById('searchKpiRatio'),
+      kpiDiff: document.getElementById('searchKpiDiff'),
+      matchesMeta: document.getElementById('searchMatchesMeta'),
+      foundBadge: document.getElementById('searchFoundBadge'),
+      matchesList: document.getElementById('searchMatchesList'),
+      historyCount: document.getElementById('searchHistoryCount'),
+      historyBody: document.getElementById('searchHistoryBody'),
+      chartCanvas: document.getElementById('realSearchChart')
+    };
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function highlightKeyword(title, keyword) {
+      const safeTitle = escapeHtml(title);
+      if (!keyword) return safeTitle;
+      const escapedPattern = keyword.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const regex = new RegExp(`(${escapedPattern})`, 'gi');
+      return safeTitle.replace(
+        regex,
+        '<mark class="rounded bg-amber-200/80 px-0.5 font-semibold text-slate-900">$1</mark>'
+      );
+    }
+
+    function setRealSearchLoading(isLoading) {
+      realSearchState.isLoading = isLoading;
+      searchEl.loadingIndicator.classList.toggle('hidden', !isLoading);
+      searchEl.btnRun.disabled = isLoading;
+      searchEl.btnReset.disabled = isLoading;
+    }
+
+    function renderRealSearchKpis(data) {
+      if (!data) {
+        searchEl.kpiIterTime.textContent = '-';
+        searchEl.kpiIterMeta.textContent = 'Operasi perbandingan karakter & judul dipindai';
+        searchEl.kpiRecTime.textContent = '-';
+        searchEl.kpiRecMeta.textContent = 'Operasi perbandingan karakter & call rekursif';
+        searchEl.kpiRatio.textContent = '-';
+        searchEl.kpiDiff.textContent = 'Jumlah judul ditemukan & selisih waktu';
+        return;
+      }
+
+      const iterMs = Number(data.iter_ms);
+      const recMs = Number(data.rec_ms);
+      const diffMs = Math.abs(recMs - iterMs);
+
+      searchEl.kpiIterTime.textContent = formatMs(iterMs);
+      searchEl.kpiIterMeta.textContent = `C(n) = ${Number(data.iter_ops).toLocaleString('id-ID')} op dasar · ${Number(data.iter_calls).toLocaleString('id-ID')} judul dipindai`;
+
+      searchEl.kpiRecTime.textContent = formatMs(recMs);
+      searchEl.kpiRecMeta.textContent = `C(n) = ${Number(data.rec_ops).toLocaleString('id-ID')} op dasar · ${Number(data.rec_calls).toLocaleString('id-ID')} call rekursif`;
+
+      if (iterMs > 0 && recMs > 0) {
+        if (iterMs <= recMs) {
+          searchEl.kpiRatio.textContent = `Iteratif ${(recMs / iterMs).toFixed(2)}x lebih cepat`;
+        } else {
+          searchEl.kpiRatio.textContent = `Rekursif ${(iterMs / recMs).toFixed(2)}x lebih cepat`;
+        }
+      } else {
+        searchEl.kpiRatio.textContent = 'Setara';
+      }
+      searchEl.kpiDiff.textContent = `${Number(data.found_count).toLocaleString('id-ID')} cocok dari ${Number(data.n_titles).toLocaleString('id-ID')} judul · Selisih ${formatMs(diffMs)}`;
+    }
+
+    function renderRealSearchMatches(data) {
+      if (!data) {
+        searchEl.matchesMeta.textContent = 'Masukkan kata kunci lalu klik "Cari di Dataset CSV".';
+        searchEl.foundBadge.classList.add('hidden');
+        searchEl.matchesList.innerHTML = '<div class="px-4 py-8 text-center text-sm text-slate-400">Belum ada hasil pencarian.</div>';
+        return;
+      }
+
+      const foundCount = Number(data.found_count);
+      const shownCount = Number(data.shown_count);
+      const nTitles = Number(data.n_titles);
+
+      searchEl.foundBadge.textContent = `${foundCount.toLocaleString('id-ID')} judul cocok`;
+      searchEl.foundBadge.classList.remove('hidden');
+      searchEl.matchesMeta.textContent =
+        foundCount > 0
+          ? `Menampilkan ${shownCount.toLocaleString('id-ID')} dari ${foundCount.toLocaleString('id-ID')} judul yang mengandung "${data.keyword}" (dari ${nTitles.toLocaleString('id-ID')} judul dipindai).`
+          : `Tidak ditemukan judul yang mengandung "${data.keyword}" pada ${nTitles.toLocaleString('id-ID')} judul pertama.`;
+
+      if (!data.matches || data.matches.length === 0) {
+        searchEl.matchesList.innerHTML = '<div class="px-4 py-8 text-center text-sm text-slate-400">Tidak ada judul berita yang cocok dengan kata kunci tersebut.</div>';
+        return;
+      }
+
+      searchEl.matchesList.innerHTML = data.matches
+        .map((item, i) => `
+          <div class="flex items-start gap-3 px-4 py-2.5 text-sm transition hover:bg-slate-50/80">
+            <span class="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-500">#${item.index.toLocaleString('id-ID')}</span>
+            <span class="leading-relaxed text-slate-800">${highlightKeyword(item.title, data.keyword)}</span>
+          </div>
+        `)
+        .join('');
+    }
+
+    function renderRealSearchHistory() {
+      const items = realSearchState.history;
+      searchEl.historyCount.textContent = `${items.length} riwayat pencarian nyata pada indonesian-news-title.csv`;
+
+      if (items.length === 0) {
+        searchEl.historyBody.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">Belum ada riwayat pencarian CSV.</td></tr>';
+      } else {
+        searchEl.historyBody.innerHTML = items
+          .map((item) => {
+            const iterMs = Number(item.iter_ms);
+            const recMs = Number(item.rec_ms);
+            let ratioText = '-';
+            if (iterMs > 0 && recMs > 0) {
+              ratioText =
+                iterMs <= recMs
+                  ? `<span class="font-medium text-indigo-700">Iteratif ${(recMs / iterMs).toFixed(2)}x</span>`
+                  : `<span class="font-medium text-rose-700">Rekursif ${(iterMs / recMs).toFixed(2)}x</span>`;
+            }
+            return `
+              <tr class="transition hover:bg-slate-50/80">
+                <td class="py-2.5 pr-3 font-mono font-semibold text-slate-900">"${escapeHtml(item.keyword)}"</td>
+                <td class="py-2.5 px-3 text-right font-mono text-slate-700">${Number(item.n_titles).toLocaleString('id-ID')}</td>
+                <td class="py-2.5 px-3 text-right font-mono text-emerald-700">${Number(item.found_count).toLocaleString('id-ID')}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-medium text-indigo-700">${formatMs(iterMs)}</td>
+                <td class="py-2.5 px-3 text-right font-mono font-medium text-rose-700">${formatMs(recMs)}</td>
+                <td class="py-2.5 pl-3 text-right">${ratioText}</td>
+              </tr>
+            `;
+          })
+          .join('');
+      }
+
+      if (realSearchState.chart) {
+        realSearchState.chart.destroy();
+      }
+
+      const labels = items.map((x) => `"${x.keyword}" (${Number(x.n_titles).toLocaleString('id-ID')})`);
+      const iterData = items.map((x) => Number(Number(x.iter_ms).toFixed(4)));
+      const recData = items.map((x) => Number(Number(x.rec_ms).toFixed(4)));
+
+      realSearchState.chart = new Chart(searchEl.chartCanvas, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            {
+              label: 'Iteratif (ms)',
+              data: iterData,
+              backgroundColor: 'rgba(79, 70, 229, 0.85)',
+              borderColor: '#4f46e5',
+              borderWidth: 1.5,
+              borderRadius: 6
+            },
+            {
+              label: 'Rekursif (ms)',
+              data: recData,
+              backgroundColor: 'rgba(225, 29, 72, 0.85)',
+              borderColor: '#e11d48',
+              borderWidth: 1.5,
+              borderRadius: 6
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'top',
+              labels: {
+                usePointStyle: true,
+                padding: 14,
+                font: { family: 'Inter', size: 12, weight: '600' }
+              }
+            },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              padding: 10,
+              cornerRadius: 8,
+              callbacks: {
+                label: function (ctx) {
+                  return `${ctx.dataset.label}: ${formatMs(ctx.raw)}`;
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: '#f8fafc' },
+              title: {
+                display: true,
+                text: 'Kata Kunci & Jumlah Judul Dipindai',
+                font: { family: 'Inter', size: 12, weight: '600' },
+                color: '#475569'
+              }
+            },
+            y: {
+              beginAtZero: true,
+              grid: { color: '#f1f5f9' },
+              title: {
+                display: true,
+                text: 'Running Time Nyata (ms) — Server Python',
+                font: { family: 'Inter', size: 12, weight: '600' },
+                color: '#475569'
+              }
+            }
+          }
+        }
+      });
+    }
+
+    async function runRealCsvSearch(showNotice = true) {
+      if (realSearchState.isLoading) return;
+      const keyword = searchEl.inputKeyword.value.trim();
+      if (!keyword) {
+        showToast('Masukkan kata kunci pencarian terlebih dahulu.');
+        return;
+      }
+      const nTitles = parseInt(searchEl.inputN.value, 10);
+      if (Number.isNaN(nTitles) || nTitles < 1) {
+        showToast('Masukkan jumlah judul berita minimal 1.');
+        return;
+      }
+
+      setRealSearchLoading(true);
+      try {
+        const result = await postJson('/api/search-csv', {
+          keyword,
+          n_titles: nTitles,
+          limit: 50
+        });
+        realSearchState.latest = result;
+        realSearchState.hasInitialized = true;
+
+        const key = `${result.pattern}|${result.n_titles}`;
+        const existingIdx = realSearchState.history.findIndex(
+          (item) => `${item.pattern}|${item.n_titles}` === key
+        );
+        if (existingIdx >= 0) {
+          realSearchState.history[existingIdx] = result;
+        } else {
+          realSearchState.history.push(result);
+        }
+
+        renderRealSearchKpis(result);
+        renderRealSearchMatches(result);
+        renderRealSearchHistory();
+
+        if (showNotice) {
+          showToast(`Ditemukan ${Number(result.found_count).toLocaleString('id-ID')} judul untuk "${result.keyword}" (${Number(result.n_titles).toLocaleString('id-ID')} judul dipindai).`);
+        }
+      } catch (err) {
+        showToast(`Gagal mencari di server Python: ${err.message}`);
+      } finally {
+        setRealSearchLoading(false);
+      }
+    }
+
+    function switchAppTab(tab) {
+      realSearchState.activeTab = tab;
+      const isBenchmark = tab === 'benchmark';
+
+      searchEl.benchmarkView.classList.toggle('hidden', !isBenchmark);
+      searchEl.realSearchView.classList.toggle('hidden', isBenchmark);
+
+      searchEl.btnTabBenchmark.className = isBenchmark
+        ? 'flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition'
+        : 'flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900';
+      searchEl.btnTabRealSearch.className = !isBenchmark
+        ? 'flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition'
+        : 'flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 hover:text-slate-900';
+
+      if (!isBenchmark && !realSearchState.hasInitialized) {
+        runRealCsvSearch(false);
+      }
+    }
+
+    searchEl.btnTabBenchmark.addEventListener('click', () => switchAppTab('benchmark'));
+    searchEl.btnTabRealSearch.addEventListener('click', () => switchAppTab('realsearch'));
+    searchEl.btnRun.addEventListener('click', () => runRealCsvSearch(true));
+    searchEl.inputKeyword.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runRealCsvSearch(true);
+    });
+    searchEl.inputN.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runRealCsvSearch(true);
+    });
+    searchEl.btnReset.addEventListener('click', () => {
+      if (realSearchState.isLoading) return;
+      realSearchState.latest = null;
+      realSearchState.history = [];
+      renderRealSearchKpis(null);
+      renderRealSearchMatches(null);
+      renderRealSearchHistory();
+      showToast('Riwayat pencarian CSV telah direset.');
+    });
+
+    document.querySelectorAll('.keyword-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        searchEl.inputKeyword.value = btn.getAttribute('data-keyword');
+      });
+    });
+
+    document.querySelectorAll('.search-n-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        searchEl.inputN.value = btn.getAttribute('data-search-n');
+      });
+    });
+
+    // =========================================================
+    // 7. Initialization
     // =========================================================
     window.addEventListener('DOMContentLoaded', () => {
       if (window.lucide) {
         lucide.createIcons();
       }
       updateScaleNote();
+      renderRealSearchHistory();
       runBatchForActiveCase(false);
     });
   </script>

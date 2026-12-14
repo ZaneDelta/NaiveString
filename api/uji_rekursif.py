@@ -9,7 +9,7 @@ import math
 import statistics
 import sys
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 # Naikkan batas rekursi Python di atas default (1000) agar tidak RecursionError
 if sys.getrecursionlimit() < 10000:
@@ -154,4 +154,15 @@ def evaluate_recursive(
         "rec_ops": rec_ops,
         "rec_calls": rec_calls,
         "rec_ms": rec_ms,
+    }
+
+
+def search_titles_recursive(titles: List[str], pattern: str) -> Dict[str, Any]:
+    """Cari pattern pada daftar judul berita secara nyata dengan NaiveSearchRecursive."""
+    t0 = time.perf_counter()
+    found_count = sum(1 for t in titles if NaiveSearchRecursive(t, pattern, 0))
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    return {
+        "rec_ms": elapsed_ms,
+        "found_count": found_count,
     }

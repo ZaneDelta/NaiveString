@@ -13,8 +13,16 @@ ROOT_DIR = os.path.dirname(API_DIR)
 if API_DIR not in sys.path:
     sys.path.insert(0, API_DIR)
 
-from uji_iteratif import evaluate_iterative, load_titles  # noqa: E402
-from uji_rekursif import evaluate_recursive  # noqa: E402
+from uji_iteratif import (  # noqa: E402
+    count_ops_titles,
+    evaluate_iterative,
+    load_titles_with_raw,
+    search_titles_iterative,
+)
+from uji_rekursif import (  # noqa: E402
+    evaluate_recursive,
+    search_titles_recursive,
+)
 
 # Naikkan batas rekursi global di atas default (1000)
 if sys.getrecursionlimit() < 10000:
@@ -26,11 +34,12 @@ app = Flask(__name__)
 # Cache Dataset di Memori (dibaca sekali saat cold start)
 # =========================================================
 DATASET_PATH = os.path.join(ROOT_DIR, "data", "indonesian-news-title.csv")
+DATASET_TITLES_RAW: List[str] = []
 DATASET_TITLES: List[str] = []
 DATASET_CORPUS: str = ""
 
 if os.path.exists(DATASET_PATH):
-    DATASET_TITLES = load_titles(DATASET_PATH)
+    DATASET_TITLES_RAW, DATASET_TITLES = load_titles_with_raw(DATASET_PATH)
     DATASET_CORPUS = " ".join(DATASET_TITLES)
 
 VALID_MODES = {"fixed300", "realtime"}
@@ -172,6 +181,66 @@ def api_run_batch():
     sizes = build_batch_sizes(max_n=max_n, step_mode=step_mode)
     results = [evaluate_point(mode=mode, case_id=case_id, n=n) for n in sizes]
     return jsonify(results)
+
+
+@app.route("/api/search-csv", methods=["POST"])
+@app.route("/search-csv", methods=["POST"])
+def api_search_csv():
+    """Mode Search Asli: cari kata kunci pada judul berita CSV dengan NaiveSearchIterative & NaiveSearchRecursive."""
+    if not DATASET_TITLES:
+        return jsonify({"error": "Dataset indonesian-news-title.csv tidak ditemukan di server."}), 500
+
+    payload = request.get_json(silent=True) or {}
+    raw_keyword = str(payload.get("keyword", "")).strip()
+    if not raw_keyword:
+        return jsonify({"error": "Kata kunci pencarian tidak boleh kosong."}), 400
+    if len(raw_keyword) > 100:
+        return jsonify({"error": "Panjang kata kunci maksimal 100 karakter."}), 400
+
+    keyword = raw_keyword.lower()
+    total_available = len(DATASET_TITLES)
+
+    try:
+        n_titles = _parse_positive_int(payload.get("n_titles", 10000), "n_titles")
+    except ValueError as err:
+        return jsonify({"error": str(err)}), 400
+    n_titles = min(n_titles, total_available)
+
+    try:
+        limit = _parse_positive_int(payload.get("limit", 50), "limit")
+    except ValueError:
+        limit = 50
+    limit = min(limit, 200)
+
+    sub_titles = DATASET_TITLES[:n_titles]
+
+    iter_res = search_titles_iterative(sub_titles, keyword)
+    rec_res = search_titles_recursive(sub_titles, keyword)
+    cmp_ops, rec_calls = count_ops_titles(sub_titles, keyword)
+
+    matched_indices = iter_res["matched_indices"]
+    matches = [
+        {"index": idx + 1, "title": DATASET_TITLES_RAW[idx]}
+        for idx in matched_indices[:limit]
+    ]
+
+    return jsonify(
+        {
+            "keyword": raw_keyword,
+            "pattern": keyword,
+            "n_titles": n_titles,
+            "total_available": total_available,
+            "found_count": iter_res["found_count"],
+            "iter_ms": iter_res["iter_ms"],
+            "rec_ms": rec_res["rec_ms"],
+            "iter_ops": cmp_ops,
+            "iter_calls": iter_res["iter_calls"],
+            "rec_ops": cmp_ops,
+            "rec_calls": rec_calls,
+            "matches": matches,
+            "shown_count": len(matches),
+        }
+    )
 
 
 if __name__ == "__main__":
