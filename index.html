@@ -122,14 +122,14 @@
             <span class="text-xs text-slate-400">Bebas pilih angka</span>
           </div>
           <div class="flex items-center gap-2">
-            <input id="inputN" type="number" min="1" step="1" value="50000" placeholder="Masukkan N..." class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none" />
+            <input id="inputN" type="number" min="1" step="1" value="91017" placeholder="Masukkan N..." class="w-full rounded-lg border border-slate-200 px-3 py-2 font-mono text-sm font-semibold text-slate-900 focus:border-indigo-500 focus:outline-none" />
           </div>
           <div class="mt-2.5 flex flex-wrap gap-1.5">
             <button type="button" data-preset="1000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">1.000</button>
             <button type="button" data-preset="5000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">5.000</button>
             <button type="button" data-preset="10000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">10.000</button>
             <button type="button" data-preset="50000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">50.000</button>
-            <button type="button" data-preset="100000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">100.000</button>
+            <button type="button" data-preset="91017" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">91.017</button>
             <button type="button" data-preset="500000" class="preset-btn rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs font-medium text-slate-600 transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700">500.000</button>
           </div>
         </div>
@@ -1095,7 +1095,7 @@ END FUNCTION</code></pre>
     // =========================================================
     async function runBatchForActiveCase(showNotice = true) {
       if (state.isLoading) return;
-      const baseN = Math.max(1, parseInt(el.inputN.value, 10) || 50000);
+      const baseN = Math.max(1, parseInt(el.inputN.value, 10) || 91017);
       const patternM = Math.max(1, parseInt(el.inputM.value, 10) || 10);
       state.patternLength = patternM;
       el.inputM.value = String(patternM);
