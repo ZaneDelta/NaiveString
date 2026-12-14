@@ -7,7 +7,7 @@ import os
 import statistics
 import sys
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Tuple
 
 from flask import Flask, jsonify, request, send_from_directory
 
@@ -19,11 +19,14 @@ if API_DIR not in sys.path:
 from uji_iteratif import (  # noqa: E402
     NaiveSearchIterative,
     count_ops_titles,
+    evaluate_iterative,
     load_titles_with_raw,
     search_titles_iterative,
+    summarize_titles_case,
 )
 from uji_rekursif import (  # noqa: E402
     NaiveSearchRecursive,
+    evaluate_recursive,
     search_titles_recursive,
 )
 
@@ -49,13 +52,15 @@ if os.path.exists(DATASET_PATH):
     DATASET_LENGTH_HIST = dict(Counter(DATASET_TITLE_LENGTHS))
     DATASET_CORPUS = " ".join(DATASET_TITLES)
 
+# realtime : 1 judul contoh diukur, lalu dikalikan skala (perkiraan dari rumus C(n))
+# measured : semua N judul benar-benar dijalankan dan diukur
+VALID_MODES = {"realtime", "measured"}
+VALID_ALGOS = {"both", "iterative", "recursive"}
 VALID_CASES = {
     "best": "Best Case",
     "average": "Average Case",
     "worst": "Worst Case",
 }
-VALID_ALGOS = {"both", "iterative", "recursive"}
-AVERAGE_KEYWORD = "corona"  # kasus rata-rata = pencarian nyata "corona" pada judul asli
 VALID_STEP_MODES = {"linear", "exponential"}
 
 
@@ -83,103 +88,100 @@ def build_batch_sizes(max_n: int, step_mode: str) -> List[int]:
 
 
 def build_case_data(case_id: str, n: int, m: int) -> Tuple[List[str], List[str]]:
-    """Siapkan N teks dan N pola untuk skenario yang dipilih (semuanya dijalankan sungguhan).
+    """Siapkan N teks dan N pola untuk mode measured, dengan definisi kasus yang sama seperti mode realtime.
 
-    best    : judul asli, pola = m huruf pertama judul itu sendiri -> cocok di posisi i = 0.
-    average : judul asli, pola = "corona" -> pencarian nyata seperti di laporan (Tabel D.1).
-    worst   : judul diganti huruf "a" sepanjang judul aslinya, pola = "a" * (m - 1) + "b"
-              -> setiap posisi cocok m - 1 huruf lalu gagal di huruf terakhir.
+    best    : judul asli, pola = m huruf pertama judul itu -> cocok di posisi i = 0.
+    average : teks "a" sepanjang judul asli, pola "a...ab" ditaruh di posisi tengah -> cocok di tengah.
+    worst   : teks "a" sepanjang judul asli, pola "a...ab" -> semua posisi gagal di huruf terakhir.
+    Judul yang lebih pendek dari m langsung gagal pada cek m > n, sama seperti hitungan rumus.
     """
     titles = DATASET_TITLES[:n]
-    if case_id == "best":
-        return titles, [t[:m] for t in titles]
-    if case_id == "average":
-        return titles, [AVERAGE_KEYWORD] * len(titles)
-    worst_pattern = "a" * (m - 1) + "b"
-    return ["a" * len(t) for t in titles], [worst_pattern] * len(titles)
-
-
-def count_case_ops(case_id: str, texts: List[str], patterns: List[str]) -> Tuple[int, int, int]:
-    """Hitung (perbandingan karakter, posisi i yang dicek, pemanggilan fungsi rekursif) secara eksak."""
-    if case_id == "average":
-        cmp_ops, rec_calls = count_ops_titles(texts, AVERAGE_KEYWORD)
-        alignments = 0
-        m = len(AVERAGE_KEYWORD)
-        for t in texts:
-            pos = t.find(AVERAGE_KEYWORD)
-            alignments += (pos + 1) if pos >= 0 else max(0, len(t) - m + 1)
-        return cmp_ops, alignments, rec_calls
-    cmp_ops = alignments = rec_calls = 0
-    for t, p in zip(texts, patterns):
-        L, m = len(t), len(p)
-        if m == 0 or m > L:
-            rec_calls += 1
+    pattern_ab = "a" * (m - 1) + "b"
+    texts: List[str] = []
+    patterns: List[str] = []
+    for t in titles:
+        L = len(t)
+        if m > L:
+            texts.append(t)
+            patterns.append(pattern_ab)
             continue
         if case_id == "best":
-            cmp_ops += m
-            alignments += 1
-            rec_calls += 1 + (m + 1)
+            texts.append(t)
+            patterns.append(t[:m])
+        elif case_id == "average":
+            mid_idx = max(1, math.ceil((L - m + 1) / 2)) - 1
+            texts.append("a" * mid_idx + pattern_ab + "a" * (L - mid_idx - m))
+            patterns.append(pattern_ab)
         else:
-            a = L - m + 1
-            cmp_ops += a * m
-            alignments += a
-            rec_calls += (a + 1) + a * m
-    return cmp_ops, alignments, rec_calls
+            texts.append("a" * L)
+            patterns.append(pattern_ab)
+    return texts, patterns
 
 
-def measure_ms(func, texts: List[str], patterns: List[str]) -> Tuple[float, int, int]:
-    """Jalankan func pada semua (teks, pola) dan ukur dengan time.perf_counter().
-
-    Jika satu kali jalan masih cepat, pengukuran diulang lalu diambil median.
-    Mengembalikan (waktu ms, jumlah teks yang cocok, jumlah ulangan).
-    """
-    def sekali() -> Tuple[float, int]:
+def measure_ms(func, texts: List[str], patterns: List[str]) -> float:
+    """Jalankan func pada semua (teks, pola), ukur dengan time.perf_counter(), ambil median."""
+    def sekali() -> float:
         mulai = time.perf_counter()
-        ketemu = sum(1 for t, p in zip(texts, patterns) if func(t, p))
-        return (time.perf_counter() - mulai) * 1000.0, ketemu
+        for t, p in zip(texts, patterns):
+            func(t, p)
+        return (time.perf_counter() - mulai) * 1000.0
 
-    pertama, ketemu = sekali()
+    pertama = sekali()
     ulangan = 5 if pertama < 50 else (3 if pertama < 500 else 1)
-    semua = [pertama] + [sekali()[0] for _ in range(ulangan - 1)]
-    return statistics.median(semua), ketemu, ulangan
+    return statistics.median([pertama] + [sekali() for _ in range(ulangan - 1)])
 
 
-def evaluate_point(case_id: str, n: int, m: int = 6, algo: str = "both") -> Dict[str, Any]:
-    """Ukur 1 titik N judul berita untuk algoritma yang dipilih (iteratif, rekursif, atau keduanya)."""
-    texts, patterns = build_case_data(case_id, n, m)
-    eff_m = len(AVERAGE_KEYWORD) if case_id == "average" else m
-    cmp_ops, alignments, rec_calls = count_case_ops(case_id, texts, patterns)
+def evaluate_point(mode: str, case_id: str, n: int, m: int = 10, algo: str = "both") -> Dict[str, Any]:
+    """Evaluasi 1 titik jumlah judul berita N dengan panjang pattern m untuk algoritma yang dipilih."""
+    stats = summarize_titles_case(
+        case_id=case_id,
+        n_titles=n,
+        m=m,
+        title_lengths=DATASET_TITLE_LENGTHS,
+        full_hist=DATASET_LENGTH_HIST,
+    )
+    use_iter = algo in ("both", "iterative")
+    use_rec = algo in ("both", "recursive")
+    iter_ms = rec_ms = None
 
-    iter_ms: Optional[float] = None
-    rec_ms: Optional[float] = None
-    found = 0
-    repeats = 1
-    if algo in ("both", "iterative"):
-        iter_ms, found, repeats = measure_ms(NaiveSearchIterative, texts, patterns)
-    if algo in ("both", "recursive"):
-        rec_ms, found_rec, rep_rec = measure_ms(NaiveSearchRecursive, texts, patterns)
-        if algo == "recursive":
-            found, repeats = found_rec, rep_rec
+    if mode == "measured":
+        texts, patterns = build_case_data(case_id, n, m)
+        if use_iter:
+            iter_ms = measure_ms(NaiveSearchIterative, texts, patterns)
+        if use_rec:
+            rec_ms = measure_ms(NaiveSearchRecursive, texts, patterns)
+    else:
+        common = dict(
+            case_id=case_id,
+            n=n,
+            mode="realtime",
+            pattern_length=m,
+            dataset_corpus=DATASET_CORPUS,
+            title_lengths=DATASET_TITLE_LENGTHS,
+            length_hist=DATASET_LENGTH_HIST,
+        )
+        if use_iter:
+            iter_ms = evaluate_iterative(**common)["iter_ms"]
+        if use_rec:
+            rec_ms = evaluate_recursive(**common)["rec_ms"]
 
+    total_n = stats["n"]
     return {
-        "key": f"{case_id}|{m}|{len(texts)}",
-        "mode": "realtime",
+        "key": f"{case_id}|{m}|{total_n}",
+        "mode": mode,
         "case_id": case_id,
         "case_label": VALID_CASES[case_id],
         "algo": algo,
-        "found": found > 0,
-        "found_count": found,
-        "n": len(texts),
-        "m": eff_m,
+        "found": stats["found"],
+        "n": total_n,
+        "m": stats["m"],
         "requested_m": m,
-        "total_chars": sum(len(t) for t in texts),
-        "repeats": repeats,
-        "alignments_checked": alignments,
-        "iter_ops": cmp_ops,
-        "iter_calls": len(texts),
+        "alignments_checked": stats["alignments_checked"],
+        "iter_ops": stats["iter_ops"],
+        "iter_calls": stats["iter_calls"],
         "iter_ms": iter_ms,
-        "rec_ops": cmp_ops,
-        "rec_calls": rec_calls,
+        "rec_ops": stats["rec_ops"],
+        "rec_calls": stats["rec_calls"],
         "rec_ms": rec_ms,
     }
 
@@ -213,55 +215,64 @@ def api_health():
     )
 
 
-def _parse_common(payload: Dict[str, Any]) -> Tuple[str, str, int]:
-    case_id = payload.get("case_id", "worst")
-    algo = payload.get("algo", "both")
-    if case_id not in VALID_CASES:
-        raise ValueError("Parameter 'case_id' harus 'best', 'average', atau 'worst'.")
-    if algo not in VALID_ALGOS:
-        raise ValueError("Parameter 'algo' harus 'both', 'iterative', atau 'recursive'.")
-    m = _parse_positive_int(payload.get("m", 6), "m")
-    return case_id, algo, m
-
-
-def _check_n(n: int) -> None:
-    if not DATASET_TITLES:
-        raise ValueError("Dataset indonesian-news-title.csv tidak ditemukan di server.")
-    if n > len(DATASET_TITLES):
-        max_fmt = f"{len(DATASET_TITLES):,}".replace(",", ".")
-        raise ValueError(f"Jumlah judul berita maksimal {max_fmt} (seluruh dataset).")
-
-
 @app.route("/api/run-single", methods=["POST"])
 @app.route("/run-single", methods=["POST"])
 def api_run_single():
     payload = request.get_json(silent=True) or {}
+    mode = payload.get("mode", "realtime")
+    algo = payload.get("algo", "both")
+    case_id = payload.get("case_id", "worst")
+
+    if mode not in VALID_MODES:
+        return jsonify({"error": "Parameter 'mode' harus 'realtime' atau 'measured'."}), 400
+    if algo not in VALID_ALGOS:
+        return jsonify({"error": "Parameter 'algo' harus 'both', 'iterative', atau 'recursive'."}), 400
+    if case_id not in VALID_CASES:
+        return jsonify({"error": "Parameter 'case_id' harus 'best', 'average', atau 'worst'."}), 400
+
     try:
-        case_id, algo, m = _parse_common(payload)
         n = _parse_positive_int(payload.get("n"), "n")
-        _check_n(n)
+        m = _parse_positive_int(payload.get("m", 10), "m")
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
 
-    return jsonify(evaluate_point(case_id=case_id, n=n, m=m, algo=algo))
+    if mode == "measured" and n > len(DATASET_TITLES):
+        return jsonify({"error": f"Mode Diukur Langsung maksimal {len(DATASET_TITLES):,} judul (seluruh dataset).".replace(",", ".")}), 400
+
+    result = evaluate_point(mode=mode, case_id=case_id, n=n, m=m, algo=algo)
+    return jsonify(result)
 
 
 @app.route("/api/run-batch", methods=["POST"])
 @app.route("/run-batch", methods=["POST"])
 def api_run_batch():
     payload = request.get_json(silent=True) or {}
+    mode = payload.get("mode", "realtime")
+    algo = payload.get("algo", "both")
+    case_id = payload.get("case_id", "worst")
     step_mode = payload.get("step_mode", "exponential")
+
+    if mode not in VALID_MODES:
+        return jsonify({"error": "Parameter 'mode' harus 'realtime' atau 'measured'."}), 400
+    if algo not in VALID_ALGOS:
+        return jsonify({"error": "Parameter 'algo' harus 'both', 'iterative', atau 'recursive'."}), 400
+    if case_id not in VALID_CASES:
+        return jsonify({"error": "Parameter 'case_id' harus 'best', 'average', atau 'worst'."}), 400
     if step_mode not in VALID_STEP_MODES:
         return jsonify({"error": "Parameter 'step_mode' harus 'exponential' atau 'linear'."}), 400
+
     try:
-        case_id, algo, m = _parse_common(payload)
         max_n = _parse_positive_int(payload.get("max_n"), "max_n")
-        _check_n(max_n)
+        m = _parse_positive_int(payload.get("m", 10), "m")
     except ValueError as err:
         return jsonify({"error": str(err)}), 400
 
+    if mode == "measured" and max_n > len(DATASET_TITLES):
+        return jsonify({"error": f"Mode Diukur Langsung maksimal {len(DATASET_TITLES):,} judul (seluruh dataset).".replace(",", ".")}), 400
+
     sizes = build_batch_sizes(max_n=max_n, step_mode=step_mode)
-    return jsonify([evaluate_point(case_id=case_id, n=n, m=m, algo=algo) for n in sizes])
+    results = [evaluate_point(mode=mode, case_id=case_id, n=n, m=m, algo=algo) for n in sizes]
+    return jsonify(results)
 
 
 @app.route("/api/search-csv", methods=["POST"])
