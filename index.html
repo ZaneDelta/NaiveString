@@ -175,10 +175,6 @@
           <i data-lucide="play" class="h-4 w-4"></i>
           <span>Jalankan &amp; Bandingkan</span>
         </button>
-        <button id="btnAddPoint" type="button" class="inline-flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2.5 text-sm font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-60">
-          <i data-lucide="plus" class="h-4 w-4"></i>
-          <span>Tambah 1 Titik</span>
-        </button>
         <div id="loadingIndicator" class="hidden inline-flex items-center gap-2 rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700" role="status" aria-live="polite">
           <svg class="h-3.5 w-3.5 animate-spin text-indigo-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -519,10 +515,6 @@
     n ← length(text)
     m ← length(pattern)
 
-    IF m == 0 THEN
-        RETURN true
-    END IF
-
     IF m > n THEN
         RETURN false
     END IF
@@ -562,10 +554,6 @@ END FUNCTION
 FUNCTION NaiveSearchRecursive(text, pattern, i = 0)
     n ← length(text)
     m ← length(pattern)
-
-    IF m == 0 THEN
-        RETURN true
-    END IF
 
     IF i > (n - m) THEN
         RETURN false
@@ -730,7 +718,6 @@ END FUNCTION</code></pre>
       modalPatternM2: document.getElementById('modalPatternM2'),
       modalPatternM3: document.getElementById('modalPatternM3'),
       btnRunSingle: document.getElementById('btnRunSingle'),
-      btnAddPoint: document.getElementById('btnAddPoint'),
       btnReset: document.getElementById('btnReset'),
       loadingIndicator: document.getElementById('loadingIndicator'),
       loadingText: document.getElementById('loadingText'),
@@ -772,7 +759,6 @@ END FUNCTION</code></pre>
 
       const controls = [
         el.btnRunSingle,
-        el.btnAddPoint,
         el.btnReset,
         el.btnCompFast,
         el.btnCompSlow,
@@ -1352,33 +1338,6 @@ END FUNCTION</code></pre>
         return;
       }
       await runBatchForActiveCase(true);
-    });
-
-    el.btnAddPoint.addEventListener('click', async () => {
-      if (state.isLoading) return;
-      const parsedN = parseInt(el.inputN.value, 10);
-      const parsedM = parseInt(el.inputM.value, 10);
-      if (Number.isNaN(parsedN) || parsedN < 1) {
-        showToast('Masukkan jumlah judul berita N minimal 1.');
-        return;
-      }
-      if (Number.isNaN(parsedM) || parsedM < 1) {
-        showToast('Masukkan panjang pattern m minimal 1.');
-        return;
-      }
-
-      state.patternLength = parsedM;
-      setLoading(true, 'Menghitung 1 titik di server Python...');
-      try {
-        const record = await fetchSinglePoint(state.computerId, state.caseId, parsedN, parsedM);
-        state.hasCustomPoints[state.caseId] = true;
-        addOrUpdateRecord(record);
-        showToast(`Titik N = ${parsedN.toLocaleString('id-ID')} (m = ${parsedM}) ditambahkan ke ${record.caseLabel}`);
-      } catch (err) {
-        showToast(`Gagal menambah titik: ${err.message}`);
-      } finally {
-        setLoading(false);
-      }
     });
 
     el.btnReset.addEventListener('click', () => {
